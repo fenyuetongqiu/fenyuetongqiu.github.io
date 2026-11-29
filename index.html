@@ -232,6 +232,8 @@
   .cpin input{flex:1;min-width:0;background:#0d1622;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
   .cplist{margin-top:12px}
   .cplist .kv{align-items:center}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:9999;background:#12202e;color:#eaf2ff;border:1px solid rgba(120,170,220,.35);padding:11px 20px;border-radius:12px;font-size:14px;box-shadow:0 12px 34px rgba(0,0,0,.45);transition:opacity .35s}
+  .toast.bad{border-color:#f06a6a;color:#ffd9d9}
   .payprev{margin:0 0 12px}
   .payprev img{max-width:220px;border-radius:12px;border:1px solid rgba(120,160,220,.25)}
 </style>
@@ -1032,7 +1034,18 @@
     window.scrollTo(0, 0)
   }
 
+  function toast(t, err) {
+    if (!t) return
+    var d = document.createElement('div')
+    d.className = 'toast' + (err ? ' bad' : '')
+    d.textContent = t
+    document.body.appendChild(d)
+    setTimeout(function () { d.style.opacity = '0' }, 2200)
+    setTimeout(function () { d.remove() }, 2600)
+  }
+
   function say(t, err, box) {
+    toast(t, err)
     var el = box || $('msg')
     if (!el) return
     el.textContent = t || ''
