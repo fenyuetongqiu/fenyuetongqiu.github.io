@@ -233,6 +233,8 @@
   .cplist{margin-top:12px}
   .cplist .kv{align-items:center}
   .lsw{display:inline-flex;align-items:center;gap:8px;margin:0 18px 10px 0;padding:9px 14px;border:1px solid var(--line);border-radius:10px;white-space:nowrap;cursor:pointer}
+  .navpt{color:#8fe3b0 !important;border:1px solid rgba(110,231,168,.3);background:rgba(110,231,168,.08);border-radius:9px;padding:3px 9px;font-size:12.5px}
+  .navpt b{color:#c8ffe0}
   .atabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#0d1926;border:1px solid var(--line);border-radius:14px}
   .atab{appearance:none;background:transparent;border:0;color:#96adc2;font:inherit;font-size:13.5px;padding:9px 16px;border-radius:10px;cursor:pointer}
   .atab:hover{color:#e8f2ff;background:rgba(120,170,220,.09)}
@@ -403,12 +405,13 @@
 
   function renderNav(cur) {
     var waitN = (ME && ME.role === 'admin' && ADM && ADM.wait) ? ' <b class="nbd">' + ADM.wait + '</b>' : ''
-    var items = [['', '首页'], ['products', '产品'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
+    var items = [['', '首页'], ['products', '产品'], ['custom', '定制'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
     var h = items.map(function (it) {
       var on = (cur === it[0] || (it[0] === 'products' && cur === 'p')) ? ' class="on"' : ''
       return '<a href="#/' + it[0] + '"' + on + '>' + it[1] + '</a>'
     }).join('')
     if (ME && ME.role === 'admin') h += '<a href="#/admin"' + (cur === 'admin' ? ' class="on"' : '') + '>管理' + waitN + '</a>'
+    if (ME && typeof ME.points === 'number') h += '<a href="#/me" class="navpt" title="我的积分">积分 <b>' + ME.points + '</b></a>'
     $('nav').innerHTML = h
     var b = $('accBtn')
     if (ME) { b.textContent = ME.name || '我的'; b.onclick = function () { go('me') } }
@@ -555,6 +558,36 @@
           '<div class="' + (r.f === '✓' ? 'yes' : 'no') + '">' + r.f + '</div>' +
           '<div class="' + cls + '">' + r.v + '</div></div>'
       }).join('') + '</div>'
+  }
+
+  function pageCustom() {
+    var cases = [
+      ['小游戏 / 网页玩具', '双击就能玩的小游戏、抽奖页、答题页、h5 活动页', '10 元起'],
+      ['家庭 / 小店工具', '点菜、记账、库存、会员卡、二维码点单', '30 元起'],
+      ['桌面软件（Windows）', '截图、下载、批量改名、小工具、托盘常驻', '50 元起'],
+      ['安卓 App / 手机网页', '打包成 apk 装手机上、也能做成网页版', '80 元起'],
+      ['开发板 / 单片机', 'Arduino、ESP32、树莓派：传感器、屏幕、联网推送', '60 元起'],
+      ['接 AI 的活', '接大模型做客服、写文案、看图识图、自动回复', '100 元起']
+    ]
+    return '<section class="fade" style="padding-top:44px">' +
+      '<div class="head"><div><div class="kicker">CUSTOM</div><h2>定制开发 · 10 元起</h2>' +
+      '<p>想做啥都行：小到一个小游戏，大到开发板程序。先说清要什么，我给你报个准价再动手。</p></div></div>' +
+      '<div class="panel" style="margin-bottom:16px"><h3>能接的活</h3>' +
+      cases.map(function (c) {
+        return '<div style="display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">' +
+          '<div style="flex:1"><b>' + esc(c[0]) + '</b><div class="muted">' + esc(c[1]) + '</div></div>' +
+          '<div style="color:var(--c1);white-space:nowrap;font-weight:700">' + esc(c[2]) + '</div></div>'
+      }).join('') +
+      '<p class="muted" style="margin-top:12px">价格是按「能跑起来的最小可用版」估的；需求越清楚越便宜，改到满意为止（同一需求内不重复收费）。</p></div>' +
+      '<div class="panel" style="margin-bottom:16px"><h3>怎么开始</h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:8px">' +
+      [['01 说需求', '一句话就行：给谁用、要解决什么、什么时候要'], ['02 报价', '我看完回你：多少钱、几天、做到什么程度'], ['03 先付定金', '10 元起，做不动全退；中途改主意按进度结算'], ['04 交付', '网页/安装包/源码，教你怎么用，出问题我修']]
+        .map(function (x) { return '<div style="border:1px solid var(--line);border-radius:12px;padding:12px"><b style="color:var(--c1)">' + x[0] + '</b><div class="muted" style="margin-top:6px">' + x[1] + '</div></div>' }).join('') +
+      '</div>' +
+      '<div class="cardact" style="margin-top:18px"><button class="btn pri" type="button" data-goto="contact">先聊需求</button>' +
+      '<button class="btn ghost" type="button" data-goto="products">看看已经做过的</button></div></div>' +
+      '<div class="panel"><h3>已经交付过的</h3><p class="muted">家庭点菜小厨房（安卓+电脑+网页）、大肥鱼截图、多线程下载器、会员站点、学习本页面…… 这些都在「产品」里能试。</p></div>' +
+      '</section>'
   }
 
   function pageVip() {
@@ -1023,6 +1056,7 @@
     var html
     if (cur === '') html = pageHome()
     else if (cur === 'products') html = pageProducts()
+    else if (cur === 'custom') html = pageCustom()
     else if (cur === 'vip') html = pageVip()
     else if (cur === 'download') html = pageDownload()
     else if (cur === 'p') html = pageProduct(r.arg)
@@ -1131,6 +1165,9 @@
   }
 
   function bind() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (b) {
+      b.onclick = function () { go(b.getAttribute('data-goto')) }
+    })
     Array.prototype.forEach.call(document.querySelectorAll('[data-zoom]'), function (im) {
       im.onclick = function () { zoom(im.getAttribute('data-zoom')) }
     })
