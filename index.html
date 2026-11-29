@@ -219,6 +219,15 @@
   .sw{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
   .sw label{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--ink2);cursor:pointer}
   .sw input{accent-color:#23d6ff}
+  .adm2{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:16px;align-items:start}
+  .adm2>.panel{margin-top:0;margin-bottom:0}
+  @media(max-width:1000px){.adm2{grid-template-columns:1fr}}
+  .adm2 table td:last-child{white-space:nowrap}
+  .adm2 table th,.adm2 table td{padding:8px 8px}
+  .cpin{display:flex;gap:8px;margin:12px 0}
+  .cpin input{flex:1;min-width:0;background:#0d1622;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
+  .cplist{margin-top:12px}
+  .cplist .kv{align-items:center}
   .payprev{margin:0 0 12px}
   .payprev img{max-width:220px;border-radius:12px;border:1px solid rgba(120,160,220,.25)}
 </style>
@@ -298,12 +307,24 @@
       img +
       '<p class="muted">' + (SITE.payNote ? esc(SITE.payNote) : '扫码付完，把付款截图发我微信，确认后就能下载。') + '</p>' +
       '<p class="muted">付完点下面这个按钮，我就知道是谁付的：</p>' +
+      '<div class="cpin"><input id="cpCode" maxlength="16" placeholder="有优惠券？填在这里"><button class="btn ghost" id="cpUse" type="button">用一下</button></div>' +
       '<button class="btn pri" id="paidTip" type="button">我付好了</button>' +
       '<button class="btn ghost" id="payClose" type="button">关掉</button>' +
       '</div>'
     d.onclick = function (e) { if (e.target === d) d.remove() }
     document.body.appendChild(d)
     $('payClose').onclick = function () { d.remove(); render() }
+  $('cpUse').onclick = function () {
+    var code = (($('cpCode') || {}).value || '').trim()
+    if (!code) return alert('先填券码')
+    var btn = this; btn.disabled = true; btn.textContent = '看看…'
+    call('order/coupon', { id: order.id, code: code }, 'POST').then(function (r) {
+      btn.disabled = false; btn.textContent = '用一下'
+      if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '这个券用不了')
+      d.remove()
+      payModal(r.d.order)
+    }).catch(function () { btn.disabled = false; btn.textContent = '用一下'; alert('连不上服务器') })
+  }
     $('paidTip').onclick = function () {
       var btn = this
       btn.disabled = true
@@ -541,6 +562,13 @@
   }
   var CAT = ''
 
+  function canUseProduct(p) {
+    if (!p) return false
+    if (Number(p.price) === 0 && Number(p.points || 0) === 0) return true
+    if (ME && ME.vip && p.vipFree !== false) return true
+    return MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'paid' })
+  }
+
   function applyLayout() {
     var L = SITE.layout || {}
     ;['stats', 'cards', 'vipbar'].forEach(function (k) {
@@ -563,7 +591,7 @@
       ? '<div class="notice"><b>公告</b><span>' + SITE.notices.map(function (n) { return esc(n.text) }).join('　·　') + '</span></div>'
       : ''
     var body = list.length ? '<div class="cards">' + list.map(function (p) {
-      var owned = MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'paid' })
+      var owned = canUseProduct(p)
       var mine = MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'wait' })
       return '<article class="card">' +
         (p.imgUrl ? '<img class="pimg" src="' + esc(p.imgUrl) + '" alt="' + esc(p.name) + '" data-zoom="' + esc(p.imgUrl) + '">' : '') +
@@ -627,7 +655,7 @@
   function pageProduct(id) {
     var p = (SITE.products || []).filter(function (x) { return x.id === id })[0]
     if (!p) return '<section class="fade" style="padding-top:44px"><div class="empty">没有这个产品。<a href="#/products" style="color:var(--c1)">回去看看</a></div></section>'
-    var owned = MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'paid' })
+    var owned = canUseProduct(p)
     var mine = MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'wait' })
     return '<section class="fade" style="padding-top:44px"><div class="panel">' +
       '<div class="kicker">PRODUCT</div>' +
@@ -803,6 +831,7 @@
       '<p>待确认 ' + (ADM.wait || 0) + ' 单 · 已成交 ' + ((ADM.stats && ADM.stats.paid) || 0) + ' 单 / ' + money((ADM.stats && ADM.stats.sum) || 0) + ' · 在售 ' + (SITE.products || []).length + ' 个</p></div>' +
       ovHtml +
       '<div class="two">' +
+      '<div class="adm2">' +
       '<div class="panel"><h3>上架 / 改产品</h3>' +
       '<input id="pId" type="hidden">' +
       '<div class="field"><label>名字</label><input id="pName" maxlength="40" placeholder="家庭点菜小厨房"></div>' +
@@ -895,6 +924,19 @@
       '<button class="btn" id="vipDo" type="button">设置会员</button></div>' +
       '<p class="muted">会员 = 全站产品不花钱直接能下，小厨房家庭模式也能用；到期自动失效，续费是往后加。</p>' +
       '<div class="msg" id="msg4"></div></div>' +
+      '<div class="panel"><h3>发优惠券</h3>' +
+      '<p class="muted">买家在付款那张卡里填券码就能打折；券码空着自己生成。</p>' +
+      '<div class="row"><div class="field"><label>券码（可空）</label><input id="cpNewCode" maxlength="16" placeholder="比如 SALE20"></div>' +
+      '<div class="field"><label>减多少（%）</label><input id="cpOff" type="number" min="1" max="90" value="20"></div>' +
+      '<div class="field"><label>截止（空=一直）</label><input id="cpUntil" type="date"></div>' +
+      '<div class="field"><label>最多用几次（0=不限）</label><input id="cpLimit" type="number" min="0" value="0"></div></div>' +
+      '<div class="cardact"><button class="btn pri" id="cpSave" type="button">发这张券</button><div class="msg" id="msg8"></div></div>' +
+      '<div class="cplist" id="cpList"></div></div>' +
+      '<div class="panel"><h3>给谁加积分</h3>' +
+      '<p class="muted">填正数是送，填负数是扣；扣到 0 为止。</p>' +
+      '<div class="row"><div class="field"><label>给谁（邮箱或名字）</label><input id="ptWho" maxlength="60" placeholder="邮箱或注册名字"></div>' +
+      '<div class="field"><label>加多少积分</label><input id="ptNum" type="number" value="100"></div></div>' +
+      '<button class="btn pri" id="ptSend" type="button">加进去</button><div class="msg" id="msg9"></div></div>' +
       '<div class="panel"><h3>工具价格 / 积分 / 排序</h3>' +
       '<p class="muted">直接改数字再点保存，全部生效。积分 0 = 不参与积分兑换；排序小的排前面。</p>' +
       '<div id="toolRows"><div class="toolrow head"><span>工具</span><span>价格(元)</span><span>积分</span><span>排序</span></div>' +
@@ -917,7 +959,7 @@
       '<button class="btn" id="nSend" type="button">发出去</button>' +
       '<div class="msg" id="msg2"></div></div>' +
       '</div>' +
-      '<div class="panel" style="margin-top:16px"><h3>在售 ' + (SITE.products || []).length + ' 个</h3>' +
+      '<div class="panel"><h3>在售 ' + (SITE.products || []).length + ' 个</h3>' +
       ((SITE.products || []).length ? '<table><thead><tr><th>产品</th><th>价格</th><th>标签</th><th>安装包</th><th></th></tr></thead><tbody>' +
         (SITE.products || []).map(function (p) {
           return '<tr><td>' + esc(p.name) + (p.ver ? ' <span class="tag">v' + esc(p.ver) + '</span>' : '') + '</td>' +
@@ -926,6 +968,7 @@
             '<td><button class="btn sm" data-edit="' + p.id + '">改</button> ' +
             '<button class="btn sm ghost" data-delp="' + p.id + '">删</button></td></tr>'
         }).join('') + '</tbody></table>' : '<p class="muted">还没上架产品。左边填一个试试。</p>') +
+      '</div>' +
       '</div>' +
       '<div class="panel" style="margin-top:16px"><h3>公告 ' + (SITE.notices || []).length + ' 条</h3>' +
       ((SITE.notices || []).length ? (SITE.notices || []).map(function (n) {
@@ -1361,6 +1404,62 @@
       for (var k in ov) o[k] = ov[k]
       return o
     }
+    function couponRows() {
+      var list = (SITE.coupons || [])
+      if (!list.length) return '<p class="muted">还没发过券。</p>'
+      return list.map(function (c) {
+        return '<div class="kv"><span>' + esc(c.code) + ' · 减 ' + (Number(c.off) || 0) + '%' +
+          (c.until ? ' · 到 ' + esc(c.until) : '') +
+          ' · 已用 ' + (Number(c.used) || 0) + (Number(c.limit) ? '/' + c.limit : '') + '</span>' +
+          '<b><button class="btn sm" data-cpdel="' + esc(c.code) + '">撤掉</button></b></div>'
+      }).join('')
+    }
+    var cps = $('cpSave')
+    if (cps) cps.onclick = function () {
+      cps.disabled = true
+      call('admin/coupon', {
+        code: (($('cpNewCode') || {}).value || '').trim(),
+        off: Number((($('cpOff') || {}).value) || 0) || 0,
+        until: (($('cpUntil') || {}).value || ''),
+        limit: Number((($('cpLimit') || {}).value) || 0) || 0
+      }, 'POST').then(function (r) {
+        cps.disabled = false
+        if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '没发出去')
+        SITE.coupons = r.d.coupons || []
+        var m = $('msg8'); if (m) m.textContent = '这张券好了：' + r.d.coupon.code
+        var box = $('cpList'); if (box) box.innerHTML = couponRows()
+        bindCouponDel()
+      }).catch(function () { cps.disabled = false; alert('连不上服务器') })
+    }
+    function bindCouponDel() {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cpdel]'), function (b) {
+        b.onclick = function () {
+          if (!confirm('撤掉这张券？')) return
+          call('admin/coupon/del', { code: b.getAttribute('data-cpdel') }, 'POST').then(function (r) {
+            if (!r.d || !r.d.ok) return alert('没撤掉')
+            SITE.coupons = r.d.coupons || []
+            var box = $('cpList'); if (box) box.innerHTML = couponRows()
+            bindCouponDel()
+          })
+        }
+      })
+    }
+    var box0 = $('cpList'); if (box0) box0.innerHTML = couponRows()
+    bindCouponDel()
+
+    var pts = $('ptSend')
+    if (pts) pts.onclick = function () {
+      var who = (($('ptWho') || {}).value || '').trim()
+      var n = Number((($('ptNum') || {}).value) || 0) || 0
+      if (!who || !n) return alert('要填给谁和多少积分')
+      pts.disabled = true
+      call('admin/points', { name: who, points: n }, 'POST').then(function (r) {
+        pts.disabled = false
+        if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '没加成')
+        var m = $('msg9'); if (m) m.textContent = '好了，他现在有 ' + r.d.points + ' 积分。'
+      }).catch(function () { pts.disabled = false; alert('连不上服务器') })
+    }
+
     var tsv = $('toolSave')
     if (tsv) tsv.onclick = function () {
       var rows = document.querySelectorAll('#toolRows .toolrow[data-id]')
@@ -1482,7 +1581,7 @@
   /* ---------- 数据 ---------- */
   function loadSite() {
     return call('site').then(function (r) {
-      if (r.d && r.d.ok) SITE = { products: r.d.products || [], notices: r.d.notices || [], allNotices: r.d.allNotices || r.d.notices || [], payUrl: r.d.payUrl || '', payNote: r.d.payNote || '', vip: r.d.vip || null, text: r.d.text || {}, layout: r.d.layout || {} }; applyText()
+      if (r.d && r.d.ok) SITE = { products: r.d.products || [], notices: r.d.notices || [], allNotices: r.d.allNotices || r.d.notices || [], payUrl: r.d.payUrl || '', payNote: r.d.payNote || '', vip: r.d.vip || null, text: r.d.text || {}, layout: r.d.layout || {}, coupons: r.d.coupons || [] }; applyText()
     }).catch(function () {})
   }
   function loadMine() {
