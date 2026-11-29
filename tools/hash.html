@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文件校验 · 风月小工具</title>
+<style>
+  :root{--panel:#111a26;--line:#1e2c3b;--ink:#e8f1fa;--ink2:#93a6ba;--c1:#23d6ff;--c2:#4a7bff}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;background:#080d14;background-image:radial-gradient(1000px 520px at 78% -12%,#123049 0%,rgba(8,13,20,0) 62%)}
+  .topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:12px;padding:12px clamp(14px,4vw,40px);background:rgba(8,13,20,.82);border-bottom:1px solid #16222f;backdrop-filter:blur(8px)}
+  .topbar a{color:#9fb3c8;text-decoration:none}.topbar a:hover{color:var(--c1)}
+  .topbar .badge{margin-left:auto;font-size:12px;color:#6ee7a8;border:1px solid rgba(110,231,168,.35);background:rgba(110,231,168,.08);border-radius:9px;padding:4px 10px}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 18px 70px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--ink2);margin:0 0 22px;font-size:14px}
+  .panel{background:linear-gradient(180deg,#111b28,#0e1722);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .drop{border:1.5px dashed #2c4257;border-radius:14px;padding:34px;text-align:center;color:var(--ink2);cursor:pointer}
+  .drop:hover{border-color:var(--c1);color:var(--ink)}
+  input[type=text]{width:100%;background:#0d1622;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+  .btn{background:linear-gradient(135deg,var(--c1),var(--c2));color:#04121c;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .file{border-top:1px solid var(--line);padding:14px 0}
+  .file:first-child{border-top:0}
+  .fname{font-weight:700;word-break:break-all}
+  .hash{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .hash code{flex:1;background:#0d1622;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;word-break:break-all}
+  .copy{font-size:12px;padding:6px 10px}
+  .muted{color:var(--ink2);font-size:13px}
+  .hit{color:#6ee7a8}.miss{color:#ff9b9b}
+  .foot{margin-top:26px;color:#5b6b82;font-size:12px;text-align:center;border-top:1px solid #16222f;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="https://fenyuetongqiu.top/">← 风月科技</a><b>文件校验</b><span class="badge">本地处理 · 不上传</span></div>
+<div class="wrap">
+  <h1>文件校验</h1>
+  <p class="sub">看文件是不是原版、有没有下坏。支持 SHA-256 / SHA-1 / SHA-512 / MD5，全程在浏览器里算。</p>
+
+  <div class="panel">
+    <div class="drop" id="drop">把文件拖进来，或点这里选文件（可多选）</div>
+    <input type="file" id="file" multiple hidden>
+    <div style="margin-top:16px">
+      <label class="muted">要比对的哈希（可留空）：</label>
+      <input type="text" id="expect" placeholder="粘贴官网/发布页给的 SHA-256 或 MD5">
+    </div>
+    <p class="muted" id="msg"></p>
+  </div>
+
+  <div class="panel" id="list"></div>
+  <p class="foot">风月科技 · fenyuetongqiu.top · 纯本地运算，文件不会离开你的电脑</p>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ALGS = ['SHA-256', 'SHA-1', 'SHA-512', 'MD5'];
+  var expect = '';
+  $('expect').oninput = function () { expect = this.value.trim().toLowerCase(); checkAll(); };
+  var items = [];
+
+  function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+
+  // MD5（纯 JS，小文件也快）
+  function md5(bytes) {
+    function rl(x, c) { return (x << c) | (x >>> (32 - c)); }
+    function add(a, b) { return (a + b) | 0; }
+    var K = [], S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+    for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    var len = bytes.length;
+    var withOne = len + 1;
+    var total = (((withOne + 8) >> 6) + 1) << 6;
+    var buf = new Uint8Array(total);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    var bits = len * 8;
+    for (var i2 = 0; i2 < 8; i2++) buf[total - 8 + i2] = (bits >>> (8 * i2)) & 0xff;
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    for (var off = 0; off < total; off += 64) {
+      var M = [];
+      for (var j = 0; j < 16; j++) M[j] = buf[off + j * 4] | (buf[off + j * 4 + 1] << 8) | (buf[off + j * 4 + 2] << 16) | (buf[off + j * 4 + 3] << 24);
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var i3 = 0; i3 < 64; i3++) {
+        var F, g;
+        if (i3 < 16) { F = (B & C) | (~B & D); g = i3; }
+        else if (i3 < 32) { F = (D & B) | (~D & C); g = (5 * i3 + 1) & 15; }
+        else if (i3 < 48) { F = B ^ C ^ D; g = (3 * i3 + 5) & 15; }
+        else { F = C ^ (B | ~D); g = (7 * i3) & 15; }
+        var tmp = D; D = C; C = B;
+        B = add(B, rl(add(add(A, F), add(K[i3], M[g])), S[i3]));
+        A = tmp;
+      }
+      a0 = add(a0, A); b0 = add(b0, B); c0 = add(c0, C); d0 = add(d0, D);
+    }
+    function le(x) { var s = ''; for (var i = 0; i < 4; i++) s += ('0' + ((x >>> (8 * i)) & 0xff).toString(16)).slice(-2); return s; }
+    return le(a0) + le(b0) + le(c0) + le(d0);
+  }
+
+  async function hashFile(file) {
+    var buf = await file.arrayBuffer();
+    var out = {};
+    for (var i = 0; i < 3; i++) {
+      var alg = ALGS[i];
+      out[alg] = hex(await crypto.subtle.digest(alg, buf));
+    }
+    out['MD5'] = md5(new Uint8Array(buf));
+    return out;
+  }
+
+  function checkAll() {
+    items.forEach(function (it) {
+      var any = ALGS.some(function (a) { return it.hashes && it.hashes[a] === expect; });
+      var el = document.querySelector('[data-h="' + it.id + '"]');
+      if (el) {
+        el.className = expect ? (any ? 'hash hit' : 'hash miss') : 'hash';
+      }
+      var tag = document.querySelector('[data-t="' + it.id + '"]');
+      if (tag) tag.textContent = expect ? (any ? '对上了 ✔' : '对不上') : '';
+    });
+  }
+
+  var seq = 0;
+  async function add(file) {
+    var it = { id: 'f' + (++seq), name: file.name, size: file.size, hashes: null };
+    items.push(it);
+    var box = document.createElement('div');
+    box.className = 'file';
+    box.innerHTML = '<div class="fname">' + escapeHtml(file.name) + '</div><div class="muted">' + sizeText(file.size) + ' · 正在算… <span data-t="' + it.id + '"></span></div>';
+    $('list').appendChild(box);
+    var hashes = await hashFile(file);
+    it.hashes = hashes;
+    box.innerHTML = '<div class="fname">' + escapeHtml(file.name) + '</div><div class="muted">' + sizeText(file.size) + ' · <span data-t="' + it.id + '"></span></div>' +
+      ALGS.map(function (a) {
+        return '<div class="hash" data-h="' + it.id + '"><span class="muted" style="width:66px">' + a + '</span><code>' + hashes[a] + '</code><button class="btn ghost copy" data-c="' + hashes[a] + '">复制</button></div>';
+      }).join('');
+    checkAll();
+  }
+
+  function escapeHtml(s) { return s.replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function sizeText(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(2) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+
+  $('drop').onclick = function () { $('file').click(); };
+  $('file').onchange = function () { Array.prototype.forEach.call(this.files, add); this.value = ''; };
+  ['dragenter', 'dragover'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); }); });
+  $('drop').addEventListener('drop', function (e) {
+    e.preventDefault();
+    Array.prototype.forEach.call(e.dataTransfer.files, add);
+  });
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-c]') : null;
+    if (!b) return;
+    navigator.clipboard.writeText(b.getAttribute('data-c')).then(function () {
+      b.textContent = '已复制';
+      setTimeout(function () { b.textContent = '复制'; }, 1200);
+    });
+  });
+})();
+</script>
+</body>
+</html>
