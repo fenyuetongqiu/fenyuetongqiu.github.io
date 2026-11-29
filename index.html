@@ -249,6 +249,13 @@
   .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
   .ghead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
   .ghead span{font-size:12px;color:var(--ink2)}
+  .gsheet{position:fixed;inset:0;z-index:60;background:rgba(3,6,12,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+  .gsheetbox{width:min(560px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column;background:#0b1220;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .gshead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .gsbody{padding:14px 18px;overflow:auto}
+  .gsbody ol{margin:0;padding-left:22px}
+  .gsbody li{margin:7px 0;font-size:14px;line-height:1.8;color:var(--ink2)}
+  .gsfoot{padding:12px 18px;border-top:1px solid var(--line)}
   .lsw{display:inline-flex;align-items:center;gap:8px;margin:0 18px 10px 0;padding:9px 14px;border:1px solid var(--line);border-radius:10px;white-space:nowrap;cursor:pointer}
   .navpt{color:#8fe3b0 !important;border:1px solid rgba(110,231,168,.3);background:rgba(110,231,168,.08);border-radius:9px;padding:3px 9px;font-size:12.5px}
   .navpt b{color:#c8ffe0}
@@ -325,7 +332,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129212524'
+  var BUILD = '20261129215601'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -467,7 +474,7 @@
 
   function renderNav(cur) {
     var waitN = (ME && ME.role === 'admin' && ADM && ADM.wait) ? ' <b class="nbd">' + ADM.wait + '</b>' : ''
-    var items = [['', '首页'], ['guide', '怎么用'], ['products', '产品'], ['custom', '定制'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
+    var items = [['', '首页'], ['guide', '指南'], ['products', '产品'], ['custom', '定制'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
     var h = items.map(function (it) {
       var on = (cur === it[0] || (it[0] === 'products' && cur === 'p')) ? ' class="on"' : ''
       return '<a href="#/' + it[0] + '"' + on + '>' + it[1] + '</a>'
@@ -487,7 +494,7 @@
       '<h1>' + (TEXTS.heroTitle ? esc(TEXTS.heroTitle) : '你说要什么，<br><em>我们就把它做出来</em>。') + '</h1>' +
       '<p class="sub">' + esc(TEXTS.heroSub || '风月の工作室。你说要个什么，从想法、写代码、上线到打包成 exe / apk，全在这一间屋子里做完；做完你天天用，不合手就接着改。不接「高大上」，只做能用的东西。') + '</p>' +
       '<div class="cta"><a class="btn pri" href="#/products">看看产品 →</a>' +
-      '<a class="btn" href="#/guide">先看怎么用 · 3 分钟</a>' +
+      '<a class="btn" href="#/guide">先看指南 · 3 分钟</a>' +
       '<a class="btn" href="#/contact">找我们聊聊</a></div>' +
       '<div class="vipbar" data-sec="vipbar"><div><b>会员</b> <span>大部分工具会员直接下，开会员还送积分。</span></div>' +
       '<a class="btn sm pri" href="#/vip">看看会员 →</a></div>' +
@@ -756,7 +763,7 @@
     } else {
       list = all.slice().sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0) || (b.ts || 0) - (a.ts || 0) })
     }
-    var packs = list.filter(function (p) { return !!p.file })
+    var packs = list.filter(function (p) { return !!p.file && p.id !== 'kitchen' })
     var webs = list.filter(function (p) { return !p.file })
     function mine(p) {
       return MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'wait' })
@@ -774,7 +781,7 @@
       else acts += '<button class="btn sm pri" data-buy="' + esc(p.id) + '">购买 ' + money(p.price) + '</button>'
       if (!free && pts > 0 && ME && !owned) acts += '<button class="btn sm ghost" data-redeem="' + esc(p.id) + '">' + pts + ' 积分换</button>'
       var st = free ? '<span class="pill ok">免费</span>' : (owned ? '<span class="pill ok">已拥有</span>' : '<span class="pill wait">付费</span>')
-      acts += '<a class="btn sm ghost" href="#/p/' + esc(p.id) + '">怎么用</a>'
+      acts += '<button class="btn sm ghost" data-guide="' + esc(p.id) + '">指南</button>'
       return '<div class="dlrow"><div class="dltxt"><b>' + esc(p.name) +
         (p.ver ? '<span class="tag">v' + esc(p.ver) + '</span>' : '') + '</b>' +
         '<i>' + esc(p.desc || '') + '</i></div><div class="dlact">' + st + acts + '</div></div>'
@@ -793,7 +800,7 @@
         else acts += '<button class="btn sm pri" data-buy="' + esc(p.id) + '">购买 ' + money(p.price) + '</button>'
         if (!owned && pts > 0 && ME) acts += '<button class="btn sm ghost" data-redeem="' + esc(p.id) + '">' + pts + ' 积分换</button>'
       }
-      acts += '<button class="btn sm ghost" data-more="' + esc(p.id) + '">怎么用</button>'
+      acts += '<button class="btn sm ghost" data-guide="' + esc(p.id) + '">指南</button>'
       return '<article class="card dlcard"><h3>' + esc(p.name) + '</h3>' +
         (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
         '<div class="price">' + (free ? '免费' : money(p.price)) +
@@ -866,7 +873,7 @@
         '<a class="btn sm ghost" href="#/p/' + esc(p.id) + '">看这个工具</a></div>'
     }).join('')
     return '<section class="fade" style="padding-top:44px">' +
-      '<div class="head"><div><div class="kicker">HOW TO USE</div><h2>怎么用（3 分钟看完）</h2></div>' +
+      '<div class="head"><div><div class="kicker">GUIDE</div><h2>指南（3 分钟看完）</h2></div>' +
       '<p>不用懂技术。下面按「先用哪个、怎么买、怎么装」说一遍；<br>每个工具底下也有自己的步骤。</p></div>' +
       '<div class="gsteps">' +
         '<div class="gstep"><i>1</i><b>看工具</b><span>「产品」里每个都有截图和一句话说明，想知道具体怎么点，点「怎么用」。</span></div>' +
@@ -881,11 +888,30 @@
           '<li>家里人的手机 / 电脑选「用家庭码加入」，把这两个填进去，数据就接上了。</li>' +
           '<li>点菜、做菜随时切换（顶栏 ⇄）；每家的数据各存各的，别人看不见。</li>' +
         '</ol></div>' +
-      '<div class="gsec"><h3>每个工具怎么用</h3><div class="grid gcards">' + li + '</div></div>' +
+      '<div class="gsec"><h3>每个工具怎么用</h3><div class="gcards">' + li + '</div></div>' +
       '<div class="gsec"><h3>卡住了？</h3><p class="muted">微信 / QQ ' + esc(T.wechat || T.qq || '15279729913') +
         '，或者邮箱 ' + esc(T.mail || '15279729913@163.com') + '。把截图发我，我看到就回。</p>' +
         '<div class="cardact"><a class="btn pri" href="#/contact">联系我</a><a class="btn" href="#/products">去看产品</a></div></div>' +
       '</section>'
+  }
+
+  function guideSheet(id) {
+    var p = (SITE.products || []).filter(function (x) { return x.id === id })[0]
+    if (!p) return
+    var steps = p.howto ? String(p.howto).split('\n').filter(function (x) { return x.trim() }) : []
+    var old = document.getElementById('gsheet'); if (old) old.remove()
+    var box = document.createElement('div')
+    box.id = 'gsheet'; box.className = 'gsheet'
+    box.innerHTML = '<div class="gsheetbox" role="dialog" aria-modal="true">' +
+      '<div class="gshead"><b>' + esc(p.name) + '</b><button class="btn sm ghost" id="gsX">关掉</button></div>' +
+      '<div class="gsbody">' + (steps.length ? '<ol>' + steps.map(function (x) { return '<li>' + esc(x.replace(/^\s*[0-9]+[.、]\s*/, '')) + '</li>' }).join('') + '</ol>'
+        : '<p class="muted">这个打开就有引导，照着点就行。</p>') + '</div>' +
+      '<div class="gsfoot"><a class="btn sm pri" href="#/p/' + esc(p.id) + '" id="gsMore">看详情 / 下载</a></div>' +
+      '</div>'
+    document.body.appendChild(box)
+    box.onclick = function (e) { if (e.target === box) box.remove() }
+    document.getElementById('gsX').onclick = function () { box.remove() }
+    document.getElementById('gsMore').onclick = function () { box.remove() }
   }
 
   function pageAbout() {
@@ -1433,6 +1459,9 @@ function render() {
       }
     })
 
+    Array.prototype.forEach.call(document.querySelectorAll('[data-guide]'), function (b) {
+      b.onclick = function () { guideSheet(b.getAttribute('data-guide')) }
+    })
     Array.prototype.forEach.call(document.querySelectorAll('[data-more]'), function (b) {
       b.onclick = function () { go('p/' + b.getAttribute('data-more')) }
     })
