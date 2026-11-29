@@ -541,23 +541,22 @@
     var byVip = list.filter(function (p) { return p.vipFree !== false })
     var buyOnly = list.filter(function (p) { return p.vipFree === false })
     var rows = [
-      { k: '点菜 / 做菜 / 菜谱 / 统计', f: '✓', v: '✓' },
+      { k: '基础功能：点菜 / 做菜 / 菜谱 / 统计', f: '✓', v: '✓' },
       { k: '数据存在自己设备上', f: '✓', v: '✓' },
-      { k: '云端同步，换手机不丢', f: '—', v: '✓' },
-      { k: '家庭模式，最多 5 人一起用', f: '—', v: '✓' },
+      { k: '云端同步，换手机、换电脑都不丢', f: '—', v: '✓' },
+      { k: '家庭模式，最多 5 个人一起用', f: '—', v: '✓' },
+      { k: '开会员送积分：月 100 / 年 300 / 终生 1000', f: '—', v: '✓' },
+      { k: '工具加起来 ' + list.length + ' 个，会员期内新的也是直接用', f: '—', v: '✓' },
+      { k: '遇到问题优先回你（微信 / QQ 直接找我）', f: '—', v: '✓' }
     ]
-    ;(cfg.perks || []).forEach(function (t) {
-      if (t) rows.push({ k: String(t), f: '—', v: '✓' })
-    })
-    if (byVip.length) rows.push({ k: '可直接下载 ' + byVip.length + ' 个工具', f: '要买', v: '✓' })
-    if (buyOnly.length) rows.push({ k: '单独卖的 ' + buyOnly.length + ' 个工具', f: '要买', v: '也要买' })
     return '<div class="vs"><div class="vsrow head"><div>会员与免费对比（按当前设置自动生成）</div><div class="yes">免费</div><div class="vip">会员</div></div>' +
       rows.map(function (r) {
         var cls = r.v === '✓' ? 'vip' : 'vip'
         return '<div class="vsrow"><div class="f">' + esc(r.k) + '</div>' +
           '<div class="' + (r.f === '✓' ? 'yes' : 'no') + '">' + r.f + '</div>' +
           '<div class="' + cls + '">' + r.v + '</div></div>'
-      }).join('') + '</div>'
+      }).join('') + '</div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">定制开发这类单独接的活不含在会员里，需要单独下单。</p>'
   }
 
   function pageCustom() {
