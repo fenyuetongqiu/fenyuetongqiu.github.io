@@ -232,6 +232,15 @@
   .cpin input{flex:1;min-width:0;background:#0d1622;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
   .cplist{margin-top:12px}
   .cplist .kv{align-items:center}
+  .lsw{display:inline-flex;align-items:center;gap:8px;margin:0 18px 10px 0;padding:9px 14px;border:1px solid var(--line);border-radius:10px;white-space:nowrap;cursor:pointer}
+  .atabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#0d1926;border:1px solid var(--line);border-radius:14px}
+  .atab{appearance:none;background:transparent;border:0;color:#96adc2;font:inherit;font-size:13.5px;padding:9px 16px;border-radius:10px;cursor:pointer}
+  .atab:hover{color:#e8f2ff;background:rgba(120,170,220,.09)}
+  .atab.on{background:linear-gradient(180deg,#1c3d59,#152a3d);color:#eaf4ff;box-shadow:inset 0 0 0 1px rgba(120,170,220,.4)}
+  .atabpane{display:none}
+  .atabpane.on{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+  .atabpane.on.two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  @media(max-width:880px){.atabpane.on.two{grid-template-columns:minmax(0,1fr)}}
   .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:9999;background:#12202e;color:#eaf2ff;border:1px solid rgba(120,170,220,.35);padding:11px 20px;border-radius:12px;font-size:14px;box-shadow:0 12px 34px rgba(0,0,0,.45);transition:opacity .35s}
   .toast.bad{border-color:#f06a6a;color:#ffd9d9}
   .payprev{margin:0 0 12px}
@@ -955,9 +964,9 @@
       '<div class="panel"><h3>首页排版</h3>' +
       '<p class="muted">不想显示哪块就关掉，保存后首页立刻变。</p>' +
       '<div class="sw">' +
-      '<label><input type="checkbox" id="lStats"' + ((SITE.layout || {}).stats === false ? '' : ' checked') + '>数据条</label>' +
-      '<label><input type="checkbox" id="lCards"' + ((SITE.layout || {}).cards === false ? '' : ' checked') + '>能力卡片</label>' +
-      '<label><input type="checkbox" id="lVip"' + ((SITE.layout || {}).vipbar === false ? '' : ' checked') + '>会员入口条</label>' +
+      '<label class="lsw"><input type="checkbox" id="lStats"' + ((SITE.layout || {}).stats === false ? '' : ' checked') + '>数据条</label>' +
+      '<label class="lsw"><input type="checkbox" id="lCards"' + ((SITE.layout || {}).cards === false ? '' : ' checked') + '>能力卡片</label>' +
+      '<label class="lsw"><input type="checkbox" id="lVip"' + ((SITE.layout || {}).vipbar === false ? '' : ' checked') + '>会员入口条</label>' +
       '</div><button class="btn" id="lSave" type="button">保存排版</button><div class="msg" id="msg7"></div></div>' +
       '<div class="panel"><h3>发公告</h3>' +
       '<div class="field"><label>内容（最近 3 条显示在产品页顶部）</label><textarea id="nText" maxlength="200" placeholder="新品上线，本月 8 折"></textarea></div>' +
@@ -1031,6 +1040,7 @@
     var sp = $('statProd'); if (sp) sp.textContent = (SITE.products || []).length
     if (cur === 'me' && ME && !PSTATE) refreshPoints(function () { render() })
     bind()
+    if (cur === 'admin') adminTabs()
     window.scrollTo(0, 0)
   }
 
@@ -1050,6 +1060,74 @@
     if (!el) return
     el.textContent = t || ''
     el.className = 'msg' + (err ? ' err' : '')
+  }
+
+  function adminTabs() {
+    var sec = document.querySelector('#app section.fade')
+    if (!sec) return
+    var panels = Array.prototype.slice.call(sec.querySelectorAll('.panel'))
+    var groups = [
+      { k: 'ov', name: '概览', two: false },
+      { k: 'goods', name: '商品', two: true },
+      { k: 'orders', name: '订单', two: false },
+      { k: 'member', name: '会员 / 券', two: true },
+      { k: 'site', name: '站点', two: true }
+    ]
+    function groupOf(t) {
+      if (!t) return 'ov'
+      if (t.indexOf('网站数据') === 0) return 'ov'
+      if (t.indexOf('订单') === 0) return 'orders'
+      if (t.indexOf('上架') === 0 || t.indexOf('在售') === 0 || t.indexOf('工具价格') === 0) return 'goods'
+      if (t.indexOf('会员设置') === 0 || t.indexOf('送人') === 0 || t.indexOf('发优惠券') === 0 || t.indexOf('给谁加积分') === 0) return 'member'
+      return 'site'
+    }
+    var bar = document.createElement('div')
+    bar.className = 'atabs'
+    var panes = {}
+    groups.forEach(function (g) {
+      var pane = document.createElement('div')
+      pane.className = 'atabpane' + (g.two ? ' two' : '')
+      pane.setAttribute('data-g', g.k)
+      sec.appendChild(pane)
+      panes[g.k] = pane
+      var b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'atab'
+      b.textContent = g.name
+      b.setAttribute('data-atab', g.k)
+      bar.appendChild(b)
+    })
+    panels.forEach(function (el) {
+      var h = el.querySelector('h3')
+      var k = groupOf(h ? h.textContent.trim() : '')
+      ;(panes[k] || panes.site).appendChild(el)
+      var tt = h ? h.textContent.trim() : ''
+      if (tt.indexOf('在售') === 0 || tt.indexOf('公告') === 0 || tt.indexOf('订单') === 0) el.style.gridColumn = '1 / -1'
+    })
+    var aw = sec.querySelector('.adminwrap')
+    if (aw && !aw.querySelector('.panel')) aw.remove()
+    var head = sec.querySelector('.head')
+    if (head) head.parentNode.insertBefore(bar, head.nextSibling)
+    else sec.insertBefore(bar, sec.firstChild)
+
+    function show(k) {
+      if (!panes[k]) k = 'ov'
+      Array.prototype.forEach.call(bar.querySelectorAll('.atab'), function (b) {
+        b.className = 'atab' + (b.getAttribute('data-atab') === k ? ' on' : '')
+      })
+      groups.forEach(function (g) { panes[g.k].className = 'atabpane' + (g.two ? ' two' : '') + (g.k === k ? ' on' : '') })
+      try { sessionStorage.setItem('fy-atab', k) } catch (e) {}
+    }
+    bar.onclick = function (e) {
+      var t = e.target
+      while (t && t !== bar) {
+        if (t.getAttribute && t.getAttribute('data-atab')) { show(t.getAttribute('data-atab')); return }
+        t = t.parentNode
+      }
+    }
+    var keep = 'ov'
+    try { keep = sessionStorage.getItem('fy-atab') || 'ov' } catch (e) {}
+    show(keep)
   }
 
   function bind() {
