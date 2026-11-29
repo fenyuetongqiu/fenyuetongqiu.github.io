@@ -262,6 +262,11 @@
   .vipcards .card .price{font-size:30px;letter-spacing:-.5px}
   .vipcards .card .cardact{margin-top:auto;padding-top:14px}
   @media(max-width:880px){.vipcards{grid-template-columns:1fr}}
+  .vsrow .vip{background:none}
+  .vsrow .vip .yes,.vsrow .vip{line-height:1.5}
+  .vsrow.head .vip{background:rgba(35,214,255,.12);border-radius:8px;padding:4px 0}
+  .vsrow .no{color:#5b6b82}
+  .vsrow .yes{line-height:1.5}
   .dlsec{margin-top:24px}
   .dlsec h3{font-size:16.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
   .dlrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;transition:border-color .18s,transform .18s}
@@ -303,7 +308,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129151110'
+  var BUILD = '20261129151321'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -470,7 +475,7 @@
       '<a class="btn sm pri" href="#/vip">看看会员 →</a></div>' +
       '<div class="stats" data-sec="stats">' +
       '<div class="stat"><b>' + ((SITE.products || []).filter(function (x) { return x.id !== 'custom-dev' && catOf(x) !== '服务' }).length) + '</b><span>个工具已经上架，能直接下</span></div>' +
-      '<div class="stat"><b>3</b><span>种形式交付：网页 / exe / apk</span></div>' +
+      '<div class="stat"><b>3</b><span>种形式：网页 / exe / apk</span></div>' +
       '<div class="stat"><b>当天</b><span>最快当晚给你第一版</span></div>' +
       '<div class="stat"><b>0</b><span>外包，全在这一间屋子里做</span></div>' +
       '</div>' +
@@ -669,10 +674,10 @@
   function pageProducts() {
     var allList = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
     var cs = catsOf(allList)
-    var freeN = allList.filter(function (p) { return Number(p.points) > 0 }).length
+    var freeN = allList.filter(function (p) { return Number(p.points) > 0 && Number(p.price) > 0 }).length
     if (CAT && CAT !== '__free' && !cs.some(function (x) { return x.cat === CAT })) CAT = ''
     var list = CAT === '__free'
-      ? allList.filter(function (p) { return Number(p.points) > 0 })
+      ? allList.filter(function (p) { return Number(p.points) > 0 && Number(p.price) > 0 })
       : (CAT ? allList.filter(function (p) { return catOf(p) === CAT }) : allList)
     var bar = (SITE.notices || []).length
       ? '<div class="notice"><b>公告</b><span>' + SITE.notices.map(function (n) { return esc(n.text) }).join('　·　') + '</span></div>'
