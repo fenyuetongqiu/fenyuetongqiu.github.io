@@ -237,6 +237,26 @@
   .navpt b{color:#c8ffe0}
   .upbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:#16222f;border:1px solid #2c4358;box-shadow:0 12px 32px rgba(0,0,0,.45);color:#e8f1fa;font-size:13.5px;cursor:pointer}
   .upbar b{color:#23d6ff}
+  /* ---- 观感统一（2026-11-29） ---- */
+  .card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+  .card:hover{transform:translateY(-3px);border-color:rgba(89,208,255,.34);box-shadow:0 20px 44px -26px rgba(89,208,255,.5)}
+  .card h3{letter-spacing:.2px}
+  .btn{transition:transform .15s ease,filter .15s ease,box-shadow .18s ease,border-color .18s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.pri{box-shadow:0 10px 26px -16px rgba(89,208,255,.85)}
+  .btn.pri:hover{filter:brightness(1.07)}
+  .btn.ghost:hover{border-color:rgba(89,208,255,.45);color:var(--ink)}
+  .chip{transition:border-color .16s,color .16s,background .16s}
+  .chip:hover{border-color:rgba(89,208,255,.45);color:var(--ink)}
+  .head h2{letter-spacing:-.4px}
+  .kicker{background:linear-gradient(90deg,var(--c1),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.18em}
+  .panel{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.018))}
+  .tags .tag{transition:border-color .16s}
+  .card:hover .tags .tag{border-color:rgba(89,208,255,.28)}
+  .pimg{transition:transform .3s ease}
+  .card:hover .pimg{transform:scale(1.012)}
+  footer#ft{border-top:1px solid var(--line);margin-top:34px;padding-top:16px}
+  @media(prefers-reduced-motion:reduce){.card,.btn,.pimg{transition:none}.card:hover,.btn:hover,.card:hover .pimg{transform:none}}
   .dlsec{margin-top:24px}
   .dlsec h3{font-size:16.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
   .dlrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;transition:border-color .18s,transform .18s}
@@ -278,7 +298,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129145959'
+  var BUILD = '20261129150821'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -441,13 +461,13 @@
       '<p class="sub">' + esc(TEXTS.heroSub || '风月の工作室。你说要个什么，从想法、写代码、上线到打包成 exe / apk，全在这一间屋子里做完；做完你天天用，不合手就接着改。不接「高大上」，只做能用的东西。') + '</p>' +
       '<div class="cta"><a class="btn pri" href="#/products">看看产品 →</a>' +
       '<a class="btn" href="#/contact">找我们聊聊</a></div>' +
-      '<div class="vipbar" data-sec="vipbar"><div><b>会员</b> <span>大部分工具会员直接下；开会员每月还送积分，积分能换小工具。</span></div>' +
+      '<div class="vipbar" data-sec="vipbar"><div><b>会员</b> <span>大部分工具会员直接下，开会员还送积分。</span></div>' +
       '<a class="btn sm pri" href="#/vip">看看会员 →</a></div>' +
       '<div class="stats" data-sec="stats">' +
-      '<div class="stat"><b>3</b><span>交付形式：网页 / exe / apk</span></div>' +
-      '<div class="stat"><b>1</b><span>一套账号，手机电脑共用</span></div>' +
-      '<div class="stat"><b>随时</b><span>用着别扭就改，不另收费</span></div>' +
-      '<div class="stat"><b>0</b><span>外包，全在这间屋子里做</span></div>' +
+      '<div class="stat"><b>' + ((SITE.products || []).length || 0) + '</b><span>个工具已经上架，能直接下</span></div>' +
+      '<div class="stat"><b>3</b><span>种形式交付：网页 / exe / apk</span></div>' +
+      '<div class="stat"><b>当天</b><span>最快当晚给你第一版</span></div>' +
+      '<div class="stat"><b>0</b><span>外包，全在这一间屋子里做</span></div>' +
       '</div>' +
 
       '<section class="fade" data-sec="cards"><div class="head"><div><div class="kicker">WHAT WE DO</div><h2>我们能干什么</h2></div>' +
