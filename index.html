@@ -266,7 +266,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129143959'
+  var BUILD = '20261129144200'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -1183,7 +1183,7 @@ function render() {
   }
 
   function bind() {
-    var rl = yReload
+    var rl = $('fyReload')
     if (rl) rl.onclick = function (e) { e.preventDefault(); location.href = location.pathname + '?_=' + Date.now() + location.hash }
     Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function (b) {
       b.onclick = function () { go(b.getAttribute('data-goto')) }
