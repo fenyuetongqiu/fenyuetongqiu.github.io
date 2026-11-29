@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图片九宫格 / 长图拼接 · 风月小工具</title>
+<style>
+  :root{--panel:#111a26;--line:#1e2c3b;--ink:#e8f1fa;--ink2:#93a6ba;--c1:#23d6ff;--c2:#4a7bff}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);font:15px/1.6 "Microsoft YaHei",system-ui,sans-serif;background:#080d14;background-image:radial-gradient(1000px 520px at 78% -12%,#123049 0%,rgba(8,13,20,0) 62%)}
+  .topbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:12px;padding:12px clamp(14px,4vw,40px);background:rgba(8,13,20,.82);border-bottom:1px solid #16222f;backdrop-filter:blur(8px)}
+  .topbar a{color:#9fb3c8;text-decoration:none}.topbar a:hover{color:var(--c1)}
+  .topbar .badge{margin-left:auto;font-size:12px;color:#6ee7a8;border:1px solid rgba(110,231,168,.35);background:rgba(110,231,168,.08);border-radius:9px;padding:4px 10px}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 18px 70px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--ink2);margin:0 0 22px;font-size:14px}
+  .panel{background:linear-gradient(180deg,#111b28,#0e1722);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .panel h2{font-size:17px;margin:0 0 6px}
+  .drop{border:1.5px dashed #2c4257;border-radius:14px;padding:26px;text-align:center;color:var(--ink2);cursor:pointer}
+  .drop:hover{border-color:var(--c1);color:var(--ink)}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+  label{font-size:13px;color:var(--ink2);display:block;margin-bottom:6px}
+  select,input[type=number],input[type=color]{background:#0d1622;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit}
+  input[type=color]{width:52px;height:36px;padding:2px}
+  .btn{background:linear-gradient(135deg,var(--c1),var(--c2));color:#04121c;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+  .out img{width:100%;display:block;border-radius:8px;border:1px solid var(--line)}
+  .muted{color:var(--ink2);font-size:13px}
+  #prevWrap{margin-top:16px}
+  #prevWrap img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+  .foot{margin-top:26px;color:#5b6b82;font-size:12px;text-align:center;border-top:1px solid #16222f;padding-top:16px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="https://fenyuetongqiu.top/">← 风月科技</a><b>九宫格 / 长图</b><span class="badge">本地处理 · 不上传</span></div>
+<div class="wrap">
+  <h1>九宫格切图 &amp; 长图拼接</h1>
+  <p class="sub">发朋友圈用的九宫格、聊天记录长图，全在本地处理。</p>
+
+  <div class="panel">
+    <h2>① 九宫格切图</h2>
+    <div class="drop" id="drop1">选一张图，切成 9 块（或 4 块 / 2 条）</div>
+    <input type="file" id="f1" accept="image/*" hidden>
+    <div class="row">
+      <div><label>切法</label><select id="split"><option value="3">3×3 九宫格</option><option value="2">2×2 四宫格</option><option value="1x3">1×3 竖三条</option><option value="3x1">3×1 横三条</option></select></div>
+      <div><label>输出边长（px，0 = 原图）</label><input type="number" id="side" min="0" max="4096" value="1080"></div>
+      <div><label>整体缩放</label><select id="fit"><option value="cover">裁成正方形（推荐）</option><option value="stretch">拉伸</option><option value="pad">留白补边</option></select></div>
+      <button class="btn" id="go1">切</button>
+      <button class="btn ghost" id="dl1">下载全部</button>
+    </div>
+    <p class="muted" id="m1"></p>
+    <div class="out" id="o1"></div>
+  </div>
+
+  <div class="panel">
+    <h2>② 长图拼接（多图上下拼成一张）</h2>
+    <div class="drop" id="drop2">选多张图（顺序就是点击顺序）</div>
+    <input type="file" id="f2" accept="image/*" multiple hidden>
+    <div class="row">
+      <div><label>宽度（px）</label><input type="number" id="w" min="200" max="2000" value="1080"></div>
+      <div><label>图间距（px）</label><input type="number" id="gap" min="0" max="80" value="8"></div>
+      <div><label>背景色</label><input type="color" id="bg" value="#ffffff"></div>
+      <button class="btn" id="go2">拼</button>
+      <button class="btn ghost" id="dl2">下载长图</button>
+      <button class="btn ghost" id="clr2">清空</button>
+    </div>
+    <p class="muted" id="m2"></p>
+    <div id="prevWrap"></div>
+  </div>
+
+  <p class="foot">风月科技 · fenyuetongqiu.top · 纯本地运算，图片不会上传</p>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tiles = [];
+  function loadImg(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () { res({ img: im, url: url, name: file.name }); };
+      im.onerror = rej;
+      im.src = url;
+    });
+  }
+
+  $('drop1').onclick = function () { $('f1').click(); };
+  $('f1').onchange = async function () {
+    if (!this.files[0]) return;
+    var o = await loadImg(this.files[0]);
+    window.__one = o;
+    $('m1').textContent = '已选：' + o.name + '（' + o.img.naturalWidth + '×' + o.img.naturalHeight + '）';
+    this.value = '';
+  };
+
+  function splitImage(src, cols, rows, side, fit) {
+    var sw = src.naturalWidth, sh = src.naturalHeight;
+    var tw = side > 0 ? side : Math.floor(sw / cols), th = side > 0 ? side : Math.floor(sh / rows);
+    var out = [];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var cv = document.createElement('canvas');
+        cv.width = tw; cv.height = th;
+        var g = cv.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, tw, th);
+        if (fit === 'stretch') {
+          g.drawImage(src, c * sw / cols, r * sh / rows, sw / cols, sh / rows, 0, 0, tw, th);
+        } else if (fit === 'pad') {
+          var cellW = sw / cols, cellH = sh / rows;
+          var s = Math.min(tw / cellW, th / cellH);
+          var dw = cellW * s, dh = cellH * s;
+          g.drawImage(src, c * cellW, r * cellH, cellW, cellH, (tw - dw) / 2, (th - dh) / 2, dw, dh);
+        } else {
+          var cw = Math.min(sw / cols, sh / rows);
+          var cx = c * (sw / cols) + ((sw / cols) - cw) / 2;
+          var cy = r * (sh / rows) + ((sh / rows) - cw) / 2;
+          g.drawImage(src, cx, cy, cw, cw, 0, 0, tw, th);
+        }
+        out.push(cv);
+      }
+    }
+    return out;
+  }
+
+  $('go1').onclick = function () {
+    if (!window.__one) { $('m1').textContent = '先选一张图。'; return; }
+    var v = $('split').value;
+    var cols = v === '1x3' ? 1 : v === '3x1' ? 3 : +v;
+    var rows = v === '1x3' ? 3 : v === '3x1' ? 1 : +v;
+    tiles = splitImage(window.__one.img, cols, rows, +$('side').value || 0, $('fit').value);
+    var o = $('o1');
+    o.innerHTML = '';
+    tiles.forEach(function (cv, i) {
+      var a = document.createElement('a');
+      a.href = cv.toDataURL('image/png');
+      a.download = 'tile-' + (i + 1) + '.png';
+      a.appendChild(cv);
+      o.appendChild(a);
+    });
+    $('m1').textContent = '切好了 ' + tiles.length + ' 块，点任意一块可单独下载。';
+  };
+  $('dl1').onclick = function () {
+    if (!tiles.length) { $('m1').textContent = '还没切。'; return; }
+    tiles.forEach(function (cv, i) {
+      setTimeout(function () {
+        var a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = 'tile-' + (i + 1) + '.png';
+        a.click();
+      }, i * 260);
+    });
+  };
+
+  var stack = [];
+  $('drop2').onclick = function () { $('f2').click(); };
+  $('f2').onchange = async function () {
+    for (var i = 0; i < this.files.length; i++) stack.push(await loadImg(this.files[i]));
+    $('m2').textContent = '已选 ' + stack.length + ' 张。';
+    this.value = '';
+  };
+  $('clr2').onclick = function () { stack = []; $('prevWrap').innerHTML = ''; $('m2').textContent = ''; };
+
+  $('go2').onclick = function () {
+    if (!stack.length) { $('m2').textContent = '先选图。'; return; }
+    var W = Math.max(200, Math.min(2000, +$('w').value || 1080));
+    var gap = Math.max(0, Math.min(80, +$('gap').value || 0));
+    var total = 0;
+    var hs = stack.map(function (o) {
+      var h = Math.round(W * o.img.naturalHeight / o.img.naturalWidth);
+      total += h;
+      return h;
+    });
+    total += gap * (stack.length - 1);
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = total;
+    var g = cv.getContext('2d');
+    g.fillStyle = $('bg').value; g.fillRect(0, 0, W, total);
+    var y = 0;
+    stack.forEach(function (o, i) {
+      g.drawImage(o.img, 0, y, W, hs[i]);
+      y += hs[i] + gap;
+    });
+    var wrap = $('prevWrap');
+    wrap.innerHTML = '';
+    var im = new Image();
+    im.src = cv.toDataURL('image/png');
+    wrap.appendChild(im);
+    window.__long = cv;
+    $('m2').textContent = '拼好了：' + W + '×' + total + '，' + stack.length + ' 张';
+  };
+  $('dl2').onclick = function () {
+    if (!window.__long) { $('m2').textContent = '还没拼。'; return; }
+    var a = document.createElement('a');
+    a.href = window.__long.toDataURL('image/png');
+    a.download = 'long-' + Date.now() + '.png';
+    a.click();
+  };
+})();
+</script>
+</body>
+</html>
