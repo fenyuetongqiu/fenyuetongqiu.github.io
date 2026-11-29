@@ -257,6 +257,11 @@
   .card:hover .pimg{transform:scale(1.012)}
   footer#ft{border-top:1px solid var(--line);margin-top:34px;padding-top:16px}
   @media(prefers-reduced-motion:reduce){.card,.btn,.pimg{transition:none}.card:hover,.btn:hover,.card:hover .pimg{transform:none}}
+  .vipcards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vipcards .card{display:flex;flex-direction:column;min-height:190px}
+  .vipcards .card .price{font-size:30px;letter-spacing:-.5px}
+  .vipcards .card .cardact{margin-top:auto;padding-top:14px}
+  @media(max-width:880px){.vipcards{grid-template-columns:1fr}}
   .dlsec{margin-top:24px}
   .dlsec h3{font-size:16.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
   .dlrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;transition:border-color .18s,transform .18s}
@@ -298,7 +303,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129150821'
+  var BUILD = '20261129151110'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -464,7 +469,7 @@
       '<div class="vipbar" data-sec="vipbar"><div><b>会员</b> <span>大部分工具会员直接下，开会员还送积分。</span></div>' +
       '<a class="btn sm pri" href="#/vip">看看会员 →</a></div>' +
       '<div class="stats" data-sec="stats">' +
-      '<div class="stat"><b>' + ((SITE.products || []).length || 0) + '</b><span>个工具已经上架，能直接下</span></div>' +
+      '<div class="stat"><b>' + ((SITE.products || []).filter(function (x) { return x.id !== 'custom-dev' && catOf(x) !== '服务' }).length) + '</b><span>个工具已经上架，能直接下</span></div>' +
       '<div class="stat"><b>3</b><span>种形式交付：网页 / exe / apk</span></div>' +
       '<div class="stat"><b>当天</b><span>最快当晚给你第一版</span></div>' +
       '<div class="stat"><b>0</b><span>外包，全在这一间屋子里做</span></div>' +
@@ -550,11 +555,11 @@
       '<div class="head" style="margin:0 0 12px"><div><div class="kicker">MEMBER</div><h2 style="font-size:22px">会员</h2></div><p>' + esc(cfg.headline) + '</p></div>' +
       '<div class="two"><div><h3>会员能干什么</h3><ul class="perks">' +
       cfg.perks.map(function (x) { return '<li>' + esc(x) + '</li>' }).join('') + '</ul></div>' +
-      '<div><h3>别人怎么充</h3><p class="muted">' + esc(cfg.howto) + '</p>' +
+      '<div><h3>怎么开通</h3><p class="muted">' + esc(cfg.howto) + '</p>' +
       '<div class="kv"><span>付款方式</span><b>微信扫码（照片发我也行）</b></div>' +
       '<div class="kv"><span>多久到</span><b>我看到就开，一般当天</b></div>' + saleTag +
       '<p style="margin-top:10px">' + mineLine + '</p></div></div>' +
-      '<div class="cards" style="margin-top:14px">' + cfg.plans.map(function (v) {
+      '<div class="cards vipcards" style="margin-top:14px">' + cfg.plans.map(function (v) {
         var waiting = MYORDERS.some(function (o) { return o.productId === 'vip-' + v.key && o.status === 'wait' })
         return '<article class="card" id="vip-' + esc(v.key) + '"><h3>' + esc(v.name) + '</h3>' +
           '<div class="price">' +
@@ -572,7 +577,7 @@
 
   function vsBlock() {
     var cfg = vipCfgView()
-    var list = SITE.products || []
+    var list = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
     var byVip = list.filter(function (p) { return p.vipFree !== false })
     var buyOnly = list.filter(function (p) { return p.vipFree === false })
     var rows = [
@@ -584,7 +589,7 @@
       { k: '工具加起来 ' + list.length + ' 个，会员期内新的也是直接用', f: '—', v: '✓' },
       { k: '遇到问题优先回你（微信 / QQ 直接找我）', f: '—', v: '✓' }
     ]
-    return '<div class="vs"><div class="vsrow head"><div>会员与免费对比（按当前设置自动生成）</div><div class="yes">免费</div><div class="vip">会员</div></div>' +
+    return '<div class="vs"><div class="vsrow head"><div>会员和免费有什么区别</div><div class="yes">免费</div><div class="vip">会员</div></div>' +
       rows.map(function (r) {
         var cls = r.v === '✓' ? 'vip' : 'vip'
         return '<div class="vsrow"><div class="f">' + esc(r.k) + '</div>' +
@@ -626,7 +631,7 @@
 
   function pageVip() {
     return '<section class="fade" style="padding-top:44px">' +
-      '<p class="muted" style="margin:0 0 10px">会员可下载大部分工具，标注「单独购买」的工具除外。下表按当前设置自动生成，修改权益后会自动更新。</p>' +
+      '<p class="muted" style="margin:0 0 10px">会员能下的工具都在下面列着；标了「单独购买」的要另外买。</p>' +
       vipBlock() + vsBlock() +
       '<div class="panel" style="margin-top:16px"><h3>怎么算</h3>' +
       '<div class="kv"><span>生效方式</span><b>确认收款后自动开，到期自动失效</b></div>' +
@@ -679,7 +684,7 @@
         (p.imgUrl ? '<img class="pimg" src="' + esc(p.imgUrl) + '" alt="' + esc(p.name) + '" data-zoom="' + esc(p.imgUrl) + '">' : '') +
         '<h3>' + esc(p.name) + '</h3>' +
         (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
-        '<div class="price">' + money(p.price) + (Number(p.points) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') +
+        '<div class="price">' + money(p.price) + (Number(p.points) > 0 && Number(p.price) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') +
         (p.vipFree === false ? ' <span class="pill cancel">会员也要单独买</span>' : '') + '</div>' +
         '<div class="tags">' + (p.cat ? '<span class="tag">' + esc(p.cat) + '</span>' : '') + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
         (p.ver ? '<span class="tag">版本 ' + esc(p.ver) + '</span>' : '') + '</div>' +
@@ -690,7 +695,7 @@
             : (Number(p.price) === 0 && !p.file && (p.demoUrl || p.demoLink)) ? '<a class="btn pri sm" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">打开就用</a>'
               : mine ? '<span class="pill wait">已下单，等确认</span>'
                 : '<button class="btn pri sm" data-buy="' + p.id + '">购买</button>') +
-        (ME && Number(p.points) > 0 && !owned ? '<button class="btn sm" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
+        (ME && Number(p.points) > 0 && Number(p.price) > 0 && !owned ? '<button class="btn sm" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
         '<button class="btn sm ghost" data-more="' + p.id + '">看详情</button>' +
         (ME && ME.role === 'admin' ? '<button class="btn sm ghost" data-edit="' + p.id + '">编辑</button>' : '') +
         '</div></article>'
@@ -744,7 +749,7 @@
       return '<article class="card dlcard"><h3>' + esc(p.name) + '</h3>' +
         (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
         '<div class="price">' + (Number(p.price) === 0 ? '免费' : money(p.price)) +
-        (Number(p.points) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') + '</div>' +
+        (Number(p.points) > 0 && Number(p.price) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') + '</div>' +
         '<div class="cardact">' +
         (demo ? '<a class="btn sm pri" href="' + esc(demo) + '" target="_blank" rel="noopener">打开就用</a>' : '') +
         '<button class="btn sm ghost" data-more="' + esc(p.id) + '">看详情</button></div></article>'
@@ -774,7 +779,7 @@
       '<p class="muted">' + esc(p.desc || '') + '</p>' +
       (p.ver ? '<div class="kv"><span>版本</span><b>' + esc(p.ver) + '</b></div>' : '') +
       (p.cat || p.tag ? '<div class="kv"><span>分类</span><b>' + esc(p.cat || p.tag) + '</b></div>' : '') +
-      (Number(p.points) > 0 ? '<div class="kv"><span>积分价</span><b>' + p.points + ' 积分可换</b></div>' : '') +
+      (Number(p.points) > 0 && Number(p.price) > 0 ? '<div class="kv"><span>积分价</span><b>' + p.points + ' 积分可换</b></div>' : '') +
       '<div class="cardact">' +
       ((p.demoUrl || p.demoLink) && Number(p.price) > 0 ? '<a class="btn" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">试用</a> ' : '') +
       (owned ? '<button class="btn pri" data-dl="' + p.id + '">下载安装包</button>'
