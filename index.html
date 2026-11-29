@@ -237,6 +237,18 @@
   .navpt b{color:#c8ffe0}
   .upbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:99;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;background:#16222f;border:1px solid #2c4358;box-shadow:0 12px 32px rgba(0,0,0,.45);color:#e8f1fa;font-size:13.5px;cursor:pointer}
   .upbar b{color:#23d6ff}
+  .dlsec{margin-top:24px}
+  .dlsec h3{font-size:16.5px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .dlrow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;transition:border-color .18s,transform .18s}
+  .dlrow:hover{border-color:rgba(89,208,255,.42);transform:translateY(-1px)}
+  .dltxt{min-width:0;flex:1}
+  .dltxt b{display:block;font-size:15.5px;margin-bottom:4px}
+  .dltxt b .tag{margin-left:8px;font-weight:400;font-size:11.5px}
+  .dltxt i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;color:var(--ink2);font-size:13px;line-height:1.65}
+  .dlact{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .dlcard{display:flex;flex-direction:column}
+  .dlcard .cardact{margin-top:auto;padding-top:12px}
+  @media(max-width:720px){.dlrow{flex-direction:column;align-items:flex-start}.dlact{width:100%;flex-wrap:wrap}}
   .atabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#0d1926;border:1px solid var(--line);border-radius:14px}
   .atab{appearance:none;background:transparent;border:0;color:#96adc2;font:inherit;font-size:13.5px;padding:9px 16px;border-radius:10px;cursor:pointer}
   .atab:hover{color:#e8f2ff;background:rgba(120,170,220,.09)}
@@ -266,7 +278,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129144200'
+  var BUILD = '20261129145306'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -630,7 +642,7 @@
   }
 
   function pageProducts() {
-    var allList = SITE.products || []
+    var allList = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
     var cs = catsOf(allList)
     var freeN = allList.filter(function (p) { return Number(p.points) > 0 }).length
     if (CAT && CAT !== '__free' && !cs.some(function (x) { return x.cat === CAT })) CAT = ''
@@ -652,9 +664,10 @@
         '<div class="tags">' + (p.cat ? '<span class="tag">' + esc(p.cat) + '</span>' : '') + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
         (p.ver ? '<span class="tag">版本 ' + esc(p.ver) + '</span>' : '') + '</div>' +
         '<div class="cardact">' +
+        ((p.demoUrl || p.demoLink) && !owned ? '<a class="btn sm ghost" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">试用</a>' : '') +
         (owned ? '<button class="btn pri sm" data-dl="' + p.id + '">下载</button><span class="pill ok">已拥有</span>'
-          : (Number(p.price) === 0 && Number(p.points) === 0 && p.file) ? '<button class="btn pri sm" data-dl="' + p.id + '">免费下载</button><span class="pill ok">免费</span>'
-            : (Number(p.price) === 0 && Number(p.points) === 0 && !p.file && (p.demoUrl || p.demoLink)) ? '<a class="btn pri sm" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">在线用</a>'
+          : (Number(p.price) === 0 && p.file) ? '<button class="btn pri sm" data-dl="' + p.id + '">免费下载</button><span class="pill ok">免费</span>'
+            : (Number(p.price) === 0 && !p.file && (p.demoUrl || p.demoLink)) ? '<a class="btn pri sm" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">打开就用</a>'
               : mine ? '<span class="pill wait">已下单，等确认</span>'
                 : '<button class="btn pri sm" data-buy="' + p.id + '">购买</button>') +
         (ME && Number(p.points) > 0 && !owned ? '<button class="btn sm" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
@@ -665,8 +678,8 @@
       : '<div class="empty">产品还在整理，稍后就上架。<br>想做什么，也可以直接找我们。</div>'
     return '<section class="fade" style="padding-top:44px">' + bar +
       '<div class="head"><div><div class="kicker">PRODUCTS</div><h2>产品</h2></div>' +
-      '<p>共 ' + allList.length + ' 个工具' + (CAT === '__free' ? ' · 积分可换 ' + list.length + ' 个' : CAT ? ' · 现在看「' + esc(CAT) + '」' + list.length + ' 个' : '') + '，买过的可以反复下' +
-      '<br>每天来领积分，积分能换后面的免费小工具。</p></div>' +
+      '<p>共 ' + allList.length + ' 个产品' + (CAT === '__free' ? ' · 积分能换 ' + list.length + ' 个' : CAT ? ' · 现在看「' + esc(CAT) + '」' + list.length + ' 个' : '') + '，买过的随时能再下' +
+      '<br>每天来领积分，攒着换想用的工具；免费的直接下。</p></div>' +
       '<div class="chips"><button class="chip' + (CAT ? '' : ' on') + '" data-cat="">全部</button>' +
       cs.map(function (x) { return '<button class="chip' + (CAT === x.cat ? ' on' : '') + '" data-cat="' + esc(x.cat) + '">' + esc(x.cat) + ' ' + x.n + '</button>' }).join('') +
       (freeN ? '<button class="chip' + (CAT === '__free' ? ' on' : '') + '" data-cat="__free">积分可换 ' + freeN + '</button>' : '') +
@@ -686,20 +699,46 @@
   }
 
   function pageDownload() {
-    var list = SITE.products || []
+    var list = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
+    var packs = list.filter(function (p) { return !!p.file })
+    var webs = list.filter(function (p) { return !p.file })
+    function mine(p) {
+      return MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'wait' })
+    }
+    function packRow(p) {
+      var free = Number(p.price) === 0
+      var owned = canUseProduct(p)
+      var demo = p.demoUrl || p.demoLink
+      var acts = ''
+      if (demo) acts += '<a class="btn sm ghost" href="' + esc(demo) + '" target="_blank" rel="noopener">试用</a>'
+      if (owned || free) acts += '<button class="btn sm pri" data-dl="' + esc(p.id) + '">' + (free ? '免费下载' : '下载') + '</button>'
+      else if (mine(p)) acts += '<span class="pill wait">已下单，等确认</span>'
+      else acts += '<button class="btn sm pri" data-buy="' + esc(p.id) + '">购买 ' + money(p.price) + '</button>'
+      var st = free ? '<span class="pill ok">免费</span>' : (owned ? '<span class="pill ok">已拥有</span>' : '')
+      return '<div class="dlrow"><div class="dltxt"><b>' + esc(p.name) +
+        (p.ver ? '<span class="tag">v' + esc(p.ver) + '</span>' : '') + '</b>' +
+        '<i>' + esc(p.desc || '') + '</i></div><div class="dlact">' + st + acts + '</div></div>'
+    }
+    function webCard(p) {
+      var demo = p.demoUrl || p.demoLink
+      return '<article class="card dlcard"><h3>' + esc(p.name) + '</h3>' +
+        (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
+        '<div class="price">' + (Number(p.price) === 0 ? '免费' : money(p.price)) +
+        (Number(p.points) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') + '</div>' +
+        '<div class="cardact">' +
+        (demo ? '<a class="btn sm pri" href="' + esc(demo) + '" target="_blank" rel="noopener">打开就用</a>' : '') +
+        '<button class="btn sm ghost" data-more="' + esc(p.id) + '">看详情</button></div></article>'
+    }
     return '<section class="fade" style="padding-top:44px">' +
-      '<div class="head"><div><div class="kicker">DOWNLOAD</div><h2>下载 / 体验</h2></div>' +
-      '<p>先免费试，觉得好再买；买过的直接在「我的」里下</p></div>' +
-      (list.length ? '<div class="cards">' + list.map(function (p) {
-        return '<article class="card">' +
-          '<h3>' + esc(p.name) + (p.ver ? ' <span class="tag">v' + esc(p.ver) + '</span>' : '') + '</h3>' +
-          '<p>' + esc(p.desc || '') + '</p>' +
-          '<div class="cardact">' + demoBlock(p) + '</div></article>'
-      }).join('') + '</div>' : '<div class="empty">还没有能下的东西。</div>') +
+      '<div class="head"><div><div class="kicker">DOWNLOAD</div><h2>下载 / 试用</h2></div>' +
+      '<p>想试的先点「试用」，觉得好再买。<br>免费的小工具不用登录、不用买，点一下直接下。</p></div>' +
+      '<div class="dlsec"><h3>装到电脑 / 手机上</h3>' +
+      (packs.length ? packs.map(packRow).join('') : '<div class="empty">安装包还在准备。</div>') + '</div>' +
+      (webs.length ? '<div class="dlsec"><h3>网页版 · 打开就能用</h3><div class="cards">' + webs.map(webCard).join('') + '</div></div>' : '') +
       '<div class="panel" style="margin-top:18px"><h3>怎么装</h3>' +
-      '<div class="kv"><span>安卓</span><b>下载 apk → 点开安装（可能提示「未知来源」，允许一次）</b></div>' +
-      '<div class="kv"><span>电脑</span><b>下载安装包 exe → 一路下一步</b></div>' +
-      '<div class="kv"><span>网页版</span><b>点「在线体验」直接用，不用装</b></div></div></section>'
+      '<div class="kv"><span>安卓</span><b>下载 apk → 点开安装；提示「未知来源」时允许一次就行</b></div>' +
+      '<div class="kv"><span>电脑</span><b>下载 exe → 一路下一步；装了新版会直接覆盖旧的</b></div>' +
+      '<div class="kv"><span>网页版</span><b>不用装，点「打开就用」直接在浏览器里用，数据只留在本机</b></div></div></section>'
   }
 
   function pageProduct(id) {
@@ -717,9 +756,10 @@
       (p.cat || p.tag ? '<div class="kv"><span>分类</span><b>' + esc(p.cat || p.tag) + '</b></div>' : '') +
       (Number(p.points) > 0 ? '<div class="kv"><span>积分价</span><b>' + p.points + ' 积分可换</b></div>' : '') +
       '<div class="cardact">' +
+      ((p.demoUrl || p.demoLink) ? '<a class="btn" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">试用</a> ' : '') +
       (owned ? '<button class="btn pri" data-dl="' + p.id + '">下载安装包</button>'
-        : (Number(p.price) === 0 && Number(p.points) === 0 && p.file) ? '<button class="btn pri" data-dl="' + p.id + '">免费下载</button>'
-          : (Number(p.price) === 0 && Number(p.points) === 0 && !p.file && (p.demoUrl || p.demoLink)) ? '<a class="btn pri" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">在线用</a>'
+        : (Number(p.price) === 0 && p.file) ? '<button class="btn pri" data-dl="' + p.id + '">免费下载</button>'
+          : (Number(p.price) === 0 && !p.file && (p.demoUrl || p.demoLink)) ? '<a class="btn pri" href="' + esc(p.demoUrl || p.demoLink) + '" target="_blank" rel="noopener">打开就用</a>'
             : mine ? '<span class="pill wait">已下单，等确认收款</span>'
               : '<button class="btn pri" data-buy="' + p.id + '">购买</button>') +
       (ME && Number(p.points) > 0 && !owned ? '<button class="btn" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
