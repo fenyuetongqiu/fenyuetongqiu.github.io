@@ -308,7 +308,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129205026'
+  var BUILD = '20261129205141'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -1755,30 +1755,35 @@ function render() {
     var lsv = $('lSave')
     if (lsv) lsv.onclick = function () {
       lsv.disabled = true
-      var lSaveBtn = $('dlSave')
-      if (lSaveBtn) lSaveBtn.onclick = function () {
-        var rows = [].slice.call(document.querySelectorAll('[data-dlid]')).map(function (row, i) {
-          return {
-            id: row.getAttribute('data-dlid'),
-            on: !!row.querySelector('[data-shown]').checked,
-            ord: Number((row.querySelector('[data-ord]') || {}).value) || 0,
-            i: i
-          }
-        })
-        var ids = rows.filter(function (x) { return x.on })
-          .sort(function (a, b) { if (a.ord && b.ord) return a.ord - b.ord; if (a.ord) return -1; if (b.ord) return 1; return a.i - b.i })
-          .map(function (x) { return x.id })
-        call('admin/layout', { dl: ids }, 'POST').then(function () {
-          SITE.layout = Object.assign({}, SITE.layout, { dl: ids })
-          toast('下载页排好了')
-        }).catch(function (e) { alert(e.message) })
-      }
       call('admin/layout', { stats: !!($('lStats') || {}).checked, cards: !!($('lCards') || {}).checked, vipbar: !!($('lVip') || {}).checked }, 'POST').then(function (r) {
         lsv.disabled = false
         if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '存不上')
         var m = $('msg7'); if (m) m.textContent = '排好了，首页已经变。'
         loadSite().then(render)
       }).catch(function () { lsv.disabled = false; alert('连不上服务器') })
+    }
+
+    var dsv = $('dlSave')
+    if (dsv) dsv.onclick = function () {
+      dsv.disabled = true
+      var rows = [].slice.call(document.querySelectorAll('[data-dlid]')).map(function (row, i) {
+        return {
+          id: row.getAttribute('data-dlid'),
+          on: !!row.querySelector('[data-shown]').checked,
+          ord: Number((row.querySelector('[data-ord]') || {}).value) || 0,
+          i: i
+        }
+      })
+      var ids = rows.filter(function (x) { return x.on })
+        .sort(function (a, b) { if (a.ord && b.ord) return a.ord - b.ord; if (a.ord) return -1; if (b.ord) return 1; return a.i - b.i })
+        .map(function (x) { return x.id })
+      call('admin/layout', { dl: ids }, 'POST').then(function (r) {
+        dsv.disabled = false
+        if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '存不上')
+        SITE.layout = Object.assign({}, SITE.layout, { dl: ids })
+        var m = $('msg10'); if (m) m.textContent = '下载页排好了（' + ids.length + ' 个）'
+        toast('下载页排好了')
+      }).catch(function () { dsv.disabled = false; alert('连不上服务器') })
     }
 
     var tSave = $('tSave')
