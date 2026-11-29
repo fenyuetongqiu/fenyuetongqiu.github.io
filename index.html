@@ -308,7 +308,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129152030'
+  var BUILD = '20261129153334'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -1697,21 +1697,20 @@ function render() {
     var tsv = $('toolSave')
     if (tsv) tsv.onclick = function () {
       var rows = document.querySelectorAll('#toolRows .toolrow[data-id]')
-      var list = SITE.products || []
-      tsv.disabled = true
-      var jobs = []
+      var items = []
       Array.prototype.forEach.call(rows, function (row) {
-        var id = row.getAttribute('data-id')
-        var p2 = list.filter(function (x) { return x.id === id })[0]
-        if (!p2) return
         var q = function (k) { var e = row.querySelector('[data-k="' + k + '"]'); return e ? Number(e.value || 0) || 0 : 0 }
-        jobs.push(call('admin/product', productPayload(p2, { price: q('price'), points: q('points'), sort: q('sort') })))
+        items.push({ id: row.getAttribute('data-id'), price: q('price'), points: q('points'), sort: q('sort') })
       })
-      Promise.all(jobs).then(function () {
-        tsv.disabled = false
-        var m = $('msg6'); if (m) m.textContent = '存好了，' + jobs.length + ' 个工具都更新了。'
+      if (!items.length) return
+      var oldTxt = tsv.textContent
+      tsv.disabled = true; tsv.textContent = '保存中…'
+      call('admin/products/quick', { items: items }, 'POST').then(function (r) {
+        tsv.disabled = false; tsv.textContent = oldTxt
+        if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '没存上，再试一次')
+        toast('存好了，' + r.d.n + ' 个工具都更新了')
         loadSite().then(render)
-      }).catch(function () { tsv.disabled = false; alert('没存上，再点一次') })
+      }).catch(function () { tsv.disabled = false; tsv.textContent = oldTxt; alert('连不上服务器，再试一次') })
     }
     var lsv = $('lSave')
     if (lsv) lsv.onclick = function () {
