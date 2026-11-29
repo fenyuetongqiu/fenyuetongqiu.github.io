@@ -308,7 +308,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261129153334'
+  var BUILD = '20261129205026'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -730,7 +730,14 @@
   }
 
   function pageDownload() {
-    var list = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
+    var all = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
+    var dl = (SITE.layout || {}).dl
+    var list
+    if (dl && dl.length) {
+      list = dl.map(function (id) { return all.filter(function (p) { return p.id === id })[0] }).filter(Boolean)
+    } else {
+      list = all.slice().sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0) || (b.ts || 0) - (a.ts || 0) })
+    }
     var packs = list.filter(function (p) { return !!p.file })
     var webs = list.filter(function (p) { return !p.file })
     function mine(p) {
@@ -740,25 +747,40 @@
       var free = Number(p.price) === 0
       var owned = canUseProduct(p)
       var demo = p.demoUrl || p.demoLink
+      var pts = Number(p.points) || 0
       var acts = ''
       if (demo) acts += '<a class="btn sm ghost" href="' + esc(demo) + '" target="_blank" rel="noopener">试用</a>'
-      if (owned || free) acts += '<button class="btn sm pri" data-dl="' + esc(p.id) + '">' + (free ? '免费下载' : '下载') + '</button>'
+      if (free) acts += '<button class="btn sm pri" data-dl="' + esc(p.id) + '">免费下载</button>'
+      else if (owned) acts += '<button class="btn sm pri" data-dl="' + esc(p.id) + '">下载</button>'
       else if (mine(p)) acts += '<span class="pill wait">已下单，等确认</span>'
       else acts += '<button class="btn sm pri" data-buy="' + esc(p.id) + '">购买 ' + money(p.price) + '</button>'
-      var st = free ? '<span class="pill ok">免费</span>' : (owned ? '<span class="pill ok">已拥有</span>' : '')
+      if (!free && pts > 0 && ME && !owned) acts += '<button class="btn sm ghost" data-redeem="' + esc(p.id) + '">' + pts + ' 积分换</button>'
+      var st = free ? '<span class="pill ok">免费</span>' : (owned ? '<span class="pill ok">已拥有</span>' : '<span class="pill wait">付费</span>')
       return '<div class="dlrow"><div class="dltxt"><b>' + esc(p.name) +
         (p.ver ? '<span class="tag">v' + esc(p.ver) + '</span>' : '') + '</b>' +
         '<i>' + esc(p.desc || '') + '</i></div><div class="dlact">' + st + acts + '</div></div>'
     }
     function webCard(p) {
       var demo = p.demoUrl || p.demoLink
+      var free = Number(p.price) === 0
+      var owned = canUseProduct(p)
+      var pts = Number(p.points) || 0
+      var acts = ''
+      if (free) {
+        acts += (demo ? '<a class="btn sm pri" href="' + esc(demo) + '" target="_blank" rel="noopener">打开就用</a>' : '')
+      } else {
+        if (demo) acts += '<a class="btn sm ghost" href="' + esc(demo) + '" target="_blank" rel="noopener">试用</a>'
+        if (owned) acts += '<a class="btn sm pri" href="' + esc(demo || '#/products') + '" target="_blank" rel="noopener">已拥有</a>'
+        else acts += '<button class="btn sm pri" data-buy="' + esc(p.id) + '">购买 ' + money(p.price) + '</button>'
+        if (!owned && pts > 0 && ME) acts += '<button class="btn sm ghost" data-redeem="' + esc(p.id) + '">' + pts + ' 积分换</button>'
+      }
+      acts += '<button class="btn sm ghost" data-more="' + esc(p.id) + '">看详情</button>'
       return '<article class="card dlcard"><h3>' + esc(p.name) + '</h3>' +
         (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
-        '<div class="price">' + (Number(p.price) === 0 ? '免费' : money(p.price)) +
-        (Number(p.points) > 0 && Number(p.price) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') + '</div>' +
-        '<div class="cardact">' +
-        (demo ? '<a class="btn sm pri" href="' + esc(demo) + '" target="_blank" rel="noopener">打开就用</a>' : '') +
-        '<button class="btn sm ghost" data-more="' + esc(p.id) + '">看详情</button></div></article>'
+        '<div class="price">' + (free ? '免费' : money(p.price)) +
+        (!free && pts > 0 ? ' <span class="pill wait">' + pts + ' 积分可换</span>' : '') + '</div>' +
+        (owned && !free ? '<div class="pill ok" style="margin-bottom:8px">已拥有</div>' : '') +
+        '<div class="cardact">' + acts + '</div></article>'
     }
     return '<section class="fade" style="padding-top:44px">' +
       '<div class="head"><div><div class="kicker">DOWNLOAD</div><h2>下载 / 试用</h2></div>' +
@@ -796,6 +818,20 @@
               : '<button class="btn pri" data-buy="' + p.id + '">购买</button>') +
       (ME && Number(p.points) > 0 && !owned ? '<button class="btn" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
       '<a class="btn ghost" href="#/products">回产品列表</a></div></div></section>'
+  }
+
+  function dlAdminRows() {
+    var ps = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' })
+    var dl = (SITE.layout || {}).dl || []
+    var idx = {}
+    dl.forEach(function (id, i) { idx[id] = i + 1 })
+    var has = dl.length > 0
+    return ps.map(function (p) {
+      var shown = has ? !!idx[p.id] : true
+      return '<div class="toolrow" data-dlid="' + esc(p.id) + '">' +
+        '<label class="lsw" style="margin:0"><input type="checkbox" data-shown' + (shown ? ' checked' : '') + '>' + esc(p.name) + '</label>' +
+        '<input data-ord type="number" min="0" placeholder="第几个" value="' + (idx[p.id] || '') + '"></div>'
+    }).join('')
   }
 
   function pageAbout() {
@@ -1075,6 +1111,10 @@
       '<label class="lsw"><input type="checkbox" id="lCards"' + ((SITE.layout || {}).cards === false ? '' : ' checked') + '>能力卡片</label>' +
       '<label class="lsw"><input type="checkbox" id="lVip"' + ((SITE.layout || {}).vipbar === false ? '' : ' checked') + '>会员入口条</label>' +
       '</div><button class="btn" id="lSave" type="button">保存排版</button><div class="msg" id="msg7"></div></div>' +
+      '<div class="panel"><h3>下载页排版</h3>' +
+      '<p class="muted">勾上的才会出现在下载页；「第几个」数字小的排前面，空着就按上架顺序。</p>' +
+      '<div class="toolrows">' + dlAdminRows() + '</div>' +
+      '<div class="cardact" style="margin-top:10px"><button class="btn pri" id="dlSave" type="button">保存下载页</button><div class="msg" id="msg10"></div></div></div>' +
       '<div class="panel"><h3>发公告</h3>' +
       '<div class="field"><label>内容（最近 3 条显示在产品页顶部）</label><textarea id="nText" maxlength="200" placeholder="新品上线，本月 8 折"></textarea></div>' +
       '<button class="btn" id="nSend" type="button">发出去</button>' +
@@ -1715,6 +1755,24 @@ function render() {
     var lsv = $('lSave')
     if (lsv) lsv.onclick = function () {
       lsv.disabled = true
+      var lSaveBtn = $('dlSave')
+      if (lSaveBtn) lSaveBtn.onclick = function () {
+        var rows = [].slice.call(document.querySelectorAll('[data-dlid]')).map(function (row, i) {
+          return {
+            id: row.getAttribute('data-dlid'),
+            on: !!row.querySelector('[data-shown]').checked,
+            ord: Number((row.querySelector('[data-ord]') || {}).value) || 0,
+            i: i
+          }
+        })
+        var ids = rows.filter(function (x) { return x.on })
+          .sort(function (a, b) { if (a.ord && b.ord) return a.ord - b.ord; if (a.ord) return -1; if (b.ord) return 1; return a.i - b.i })
+          .map(function (x) { return x.id })
+        call('admin/layout', { dl: ids }, 'POST').then(function () {
+          SITE.layout = Object.assign({}, SITE.layout, { dl: ids })
+          toast('下载页排好了')
+        }).catch(function (e) { alert(e.message) })
+      }
       call('admin/layout', { stats: !!($('lStats') || {}).checked, cards: !!($('lCards') || {}).checked, vipbar: !!($('lVip') || {}).checked }, 'POST').then(function (r) {
         lsv.disabled = false
         if (!r.d || !r.d.ok) return alert((r.d && r.d.error) || '存不上')
