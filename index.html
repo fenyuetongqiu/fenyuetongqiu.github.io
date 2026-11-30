@@ -213,6 +213,9 @@
   .vipbar{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0 6px;padding:14px 18px;border-radius:14px;border:1px solid rgba(35,214,255,.35);background:linear-gradient(120deg,rgba(35,214,255,.12),rgba(74,123,255,.04))}
   .vipbar b{color:#23d6ff}
   .vipbar span{color:var(--ink2);font-size:14px}
+  .toolord{display:inline-flex;align-items:center;gap:6px}
+  .mini{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(120,150,255,.10);color:var(--txt);cursor:pointer;font-size:14px;line-height:1}
+  .mini:hover{background:rgba(120,150,255,.24)}
   .toolrow{display:grid;grid-template-columns:1.6fr .7fr .7fr .7fr;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
   .toolrow input{width:100%;background:#0d1622;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}
   .toolrow.head{color:var(--ink2);font-size:12px;border-top:0}
@@ -332,7 +335,7 @@
 <script>
 (function () {
   'use strict'
-  var BUILD = '20261130123617'
+  var BUILD = '20261130131023'
   var API = 'https://1541955020-1l7btqdlx4.ap-shanghai.tencentscf.com'
   var KEY = 'fy-token'
   var ME = null
@@ -763,7 +766,7 @@
     } else {
       list = all.slice().sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0) || (b.ts || 0) - (a.ts || 0) })
     }
-    var packs = list.filter(function (p) { return !!p.file && p.id !== 'kitchen' })
+    var packs = list.filter(function (p) { return !!p.file })
     var webs = list.filter(function (p) { return !p.file })
     function mine(p) {
       return MYORDERS.some(function (o) { return o.productId === p.id && o.status === 'wait' })
@@ -853,12 +856,36 @@
     var idx = {}
     dl.forEach(function (id, i) { idx[id] = i + 1 })
     var has = dl.length > 0
-    return ps.map(function (p) {
+    var rows = ps.map(function (p) {
       var shown = has ? !!idx[p.id] : true
-      return '<div class="toolrow" data-dlid="' + esc(p.id) + '">' +
-        '<label class="lsw" style="margin:0"><input type="checkbox" data-shown' + (shown ? ' checked' : '') + '>' + esc(p.name) + '</label>' +
-        '<input data-ord type="number" min="0" placeholder="第几个" value="' + (idx[p.id] || '') + '"></div>'
+      return { p: p, shown: shown, ord: idx[p.id] || 0 }
+    })
+    rows.sort(function (a, b) {
+      if (a.ord && b.ord) return a.ord - b.ord
+      if (a.ord) return -1
+      if (b.ord) return 1
+      return 0
+    })
+    return rows.map(function (r) {
+      return '<div class="toolrow" data-dlid="' + esc(r.p.id) + '">' +
+        '<label class="lsw" style="margin:0"><input type="checkbox" data-shown' + (r.shown ? ' checked' : '') + '>' + esc(r.p.name) + '</label>' +
+        '<span class="toolord"><button type="button" class="mini" data-up title="往前挪">↑</button>' +
+        '<input data-ord type="number" min="0" placeholder="第几个" value="' + (r.ord || '') + '" style="width:64px">' +
+        '<button type="button" class="mini" data-dn title="往后挪">↓</button></span></div>'
     }).join('')
+  }
+
+  function dlSwap(row, dir) {
+    var box = row.parentNode
+    if (!box) return
+    var sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling
+    if (!sib) return
+    if (dir < 0) box.insertBefore(row, sib)
+    else box.insertBefore(sib, row)
+    ;[].slice.call(box.querySelectorAll('[data-dlid]')).forEach(function (r, i) {
+      var inp = r.querySelector('[data-ord]')
+      if (inp) inp.value = i + 1
+    })
   }
 
   function pageGuide() {
@@ -1847,6 +1874,13 @@ function render() {
         loadSite().then(render)
       }).catch(function () { lsv.disabled = false; alert('连不上服务器') })
     }
+
+    ;[].slice.call(document.querySelectorAll('[data-dlid]')).forEach(function (row) {
+      var up = row.querySelector('[data-up]')
+      var dn = row.querySelector('[data-dn]')
+      if (up) up.onclick = function (e) { e.preventDefault(); dlSwap(row, -1) }
+      if (dn) dn.onclick = function (e) { e.preventDefault(); dlSwap(row, 1) }
+    })
 
     var dsv = $('dlSave')
     if (dsv) dsv.onclick = function () {
