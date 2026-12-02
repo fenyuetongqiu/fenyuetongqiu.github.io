@@ -700,7 +700,7 @@
   }
 
   function pageProducts() {
-    var allList = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
+    var allList = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' && catOf(p) !== '游戏' })
     var cs = catsOf(allList)
     var freeN = allList.filter(function (p) { return Number(p.points) > 0 && Number(p.price) > 0 }).length
     if (CAT && CAT !== '__free' && !cs.some(function (x) { return x.cat === CAT })) CAT = ''
@@ -742,32 +742,50 @@
       '<div class="chips"><button class="chip' + (CAT ? '' : ' on') + '" data-cat="">全部</button>' +
       cs.map(function (x) { return '<button class="chip' + (CAT === x.cat ? ' on' : '') + '" data-cat="' + esc(x.cat) + '">' + esc(x.cat) + ' ' + x.n + '</button>' }).join('') +
       (freeN ? '<button class="chip' + (CAT === '__free' ? ' on' : '') + '" data-cat="__free">积分可换 ' + freeN + '</button>' : '') +
-      '<a class="chip" href="#/games">小游戏 7 个 →</a>' +
+      '<a class="chip" href="#/games">小游戏 ' + gamesNow().length + ' 个 →</a>' +
       '</div>' + body + vipBlock() + vsBlock() + '</section>'
   }
 
+  function gameList() {
+    var mine = (SITE.products || []).filter(function (p) { return catOf(p) === '游戏' })
+      .map(function (p) {
+        return { name: p.name, desc: p.desc || '', url: p.demoUrl || p.demoLink || '', tag: p.tag || '小游戏', sort: Number(p.sort) || 0 }
+      })
+      .filter(function (g) { return g.url })
+      .sort(function (a, b) { return a.sort - b.sort })
+    return mine
+  }
+
+  var DEFAULT_GAMES = [
+    { name: '小球成名之战', desc: '挑两个球，看着它们自己打起来；会躲、会算技能、会用兵器，20 秒后场地开始缩。', url: '/xiaozhan/play/ball/', tag: '22 个角色' },
+    { name: '大肥鱼快跑', desc: '一条鱼在街上往前跑，能跳、能滚，跑不死就一直跑。', url: '/xiaozhan/play/run/', tag: '跑酷' },
+    { name: '人生重开模拟器', desc: '投一次胎，过一辈子；天赋、家境、运气的抽卡，抽完看你怎么过完这几十年。', url: '/xiaozhan/play/life/', tag: '文字模拟' },
+    { name: '深夜便利店', desc: '半夜三点有人推门进来，记账、补货、听他们说话。', url: '/xiaozhan/play/shop/', tag: '经营' },
+    { name: '一条街', desc: '从一块地开始，街自己慢慢长出来（还没完工，随时改）。', url: '/xiaozhan/play/street/', tag: '建造' },
+    { name: '别点', desc: '一个只有九下的按钮：第三下字散了，第八下按钮开始跑，第九下它认输。', url: '/xiaozhan/play/biedian/', tag: '沙雕按钮' },
+    { name: '我饿了', desc: '右上角一张嘴，你打字喂它；它挑食，喂满了会把整个页面吃掉。', url: '/xiaozhan/play/woele/', tag: '喂食' }
+  ]
+
+  function gamesNow() {
+    var g = gameList()
+    return g.length ? g : DEFAULT_GAMES
+  }
+
   function pageGames() {
-    var G = [
-      ['小球成名之战', '挑两个球，看着它们自己打起来；会躲、会算技能、会用兵器，20 秒后场地开始缩。', '/xiaozhan/play/ball/', '22 个角色', '单人 / 3v3'],
-      ['大肥鱼快跑', '一条鱼在街上往前跑，能跳、能滚，跑不死就一直跑。', '/xiaozhan/play/run/', '跑酷', '单人'],
-      ['人生重开模拟器', '投一次胎，过一辈子；天赋、家境、运气的抽卡，抽完看你怎么过完这几十年。', '/xiaozhan/play/life/', '文字模拟', '单人'],
-      ['深夜便利店', '半夜三点有人推门进来，记账、补货、听他们说话。', '/xiaozhan/play/shop/', '经营', '单人'],
-      ['一条街', '从一块地开始，街自己慢慢长出来（还没完工，随时改）。', '/xiaozhan/play/street/', '建造', '单人'],
-      ['别点', '一个只有九下的按钮：第三下字散了，第八下按钮开始跑，第九下它认输。', '/xiaozhan/play/biedian/', '沙雕按钮', '单人'],
-      ['我饿了', '右上角一张嘴，你打字喂它；它挑食，喂满了会把整个页面吃掉。', '/xiaozhan/play/woele/', '喂食', '单人']
-    ]
+    var G = gamesNow()
     var cards = G.map(function (g) {
       return '<article class="card">' +
-        '<h3>' + esc(g[0]) + '</h3>' +
-        '<p>' + esc(g[1]) + '</p>' +
-        '<div class="tags"><span class="tag">' + esc(g[3]) + '</span><span class="tag">' + esc(g[4]) + '</span><span class="tag">不用装</span></div>' +
-        '<div class="cardact"><a class="btn pri sm" href="' + esc(g[2]) + '" target="_blank" rel="noopener">打开就玩</a>' +
+        '<h3>' + esc(g.name) + '</h3>' +
+        '<p>' + esc(g.desc) + '</p>' +
+        '<div class="tags"><span class="tag">' + esc(g.tag || '小游戏') + '</span><span class="tag">不用装</span></div>' +
+        '<div class="cardact"><a class="btn pri sm" href="' + esc(g.url) + '" target="_blank" rel="noopener">打开就玩</a>' +
         '<span class="pill ok">免费</span></div></article>'
     }).join('')
     return '<section class="fade" style="padding-top:44px">' +
       '<div class="head"><div><div class="kicker">GAMES</div><h2>游戏</h2></div>' +
       '<p>一共 ' + G.length + ' 个小游戏，全是单文件网页：点开就玩，不用装东西，手机也能玩，掉线了刷新就回来。' +
-      '<br>不卖、不氪、不藏关卡；想改哪一条，直接跟我们说。</p></div>' +
+      '<br>不卖、不氪、不藏关卡；想改哪一条，直接跟我们说。' +
+      (ME && ME.role === 'admin' ? '<br><a href="#/admin">在管理里改游戏清单 →</a>' : '') + '</p></div>' +
       '<div class="cards">' + cards + '</div>' +
       '<div class="empty" style="margin-top:26px">想要一个自己的？说清楚想玩什么，我们做给你 → <a href="#/contact" style="color:var(--c1)">找我们聊聊</a></div>' +
       '</section>'
@@ -1133,6 +1151,7 @@
       '<div class="row"><div class="field"><label>分类（产品页按它分组）</label><select id="pCat">' +
       ['工具', '游戏', '插件', '模板', '服务', '其他'].map(function (c) { return '<option value="' + c + '">' + c + '</option>' }).join('') +
       '</select></div><div class="field"><label>积分价（0 = 不参与积分兑换）</label><input id="pPoints" type="number" min="0" value="0"></div></div>' +
+      '<p class="muted" style="margin:-2px 0 12px">分类选「<b>游戏</b>」的产品会出现在「游戏」页、不进产品页；体验版链接填游戏地址（`/xiaozhan/play/xxx/`），价格填 0 就是免费。</p>' +
       '<div class="row"><div class="field"><label>排序（小的排前面）</label><input id="pSort" type="number" min="0" value="0"></div>' +
       '<div class="field"><label>会员能不能直接下</label><select id="pVipFree">' +
       '<option value="1">能，会员直接下</option><option value="0">不能，必须单独买</option></select></div></div>' +
