@@ -749,7 +749,7 @@
   function gameList() {
     var mine = (SITE.products || []).filter(function (p) { return catOf(p) === '游戏' })
       .map(function (p) {
-        return { name: p.name, desc: p.desc || '', url: p.demoUrl || p.demoLink || '', tag: p.tag || '小游戏', sort: Number(p.sort) || 0 }
+        return { id: p.id, name: p.name, desc: p.desc || '', url: p.demoUrl || p.demoLink || '', tag: p.tag || '小游戏', sort: Number(p.sort) || 0 }
       })
       .filter(function (g) { return g.url })
       .sort(function (a, b) { return a.sort - b.sort })
@@ -1114,6 +1114,36 @@
     return h
   }
 
+  function gamesAdminRows() {
+    var saved = gameList()
+    var urls = saved.map(function (g) { return g.url })
+    var list = saved.concat(DEFAULT_GAMES.filter(function (g) { return urls.indexOf(g.url) < 0 })
+      .map(function (g) { return { id: '', name: g.name, desc: g.desc, url: g.url, tag: g.tag, sort: 0, seed: true } }))
+    var rows = list.map(function (p) {
+      var id = p.id || ''
+      return '<div class="grow" data-gid="' + esc(id) + '" style="padding:12px 0;border-top:1px solid rgba(255,255,255,.08)">' +
+        (id ? '' : '<div class="muted" style="font-size:12px;margin-bottom:6px">还没进后台（默认条目）—— 改完点保存就会存下来</div>') +
+        '<div class="row"><div class="field"><label>名字</label><input data-g="name" maxlength="40" value="' + esc(p.name || '') + '"></div>' +
+        '<div class="field"><label>标签</label><input data-g="tag" maxlength="20" value="' + esc(p.tag || '') + '" placeholder="跑酷 / 沙雕按钮"></div></div>' +
+        '<div class="field"><label>一句话简介</label><input data-g="desc" maxlength="200" value="' + esc(p.desc || '') + '"></div>' +
+        '<div class="row"><div class="field"><label>链接（打开就玩）</label><input data-g="demoUrl" maxlength="300" value="' + esc(p.url || '') + '" placeholder="/xiaozhan/play/xxx/"></div>' +
+        '<div class="field"><label>排序（小的排前面）</label><input data-g="sort" type="number" value="' + (Number(p.sort) || 0) + '"></div></div>' +
+        '<div class="cardact"><button class="btn pri sm" data-gsave type="button">保存</button>' +
+        (p.url ? '<a class="btn sm ghost" href="' + esc(p.url) + '" target="_blank" rel="noopener">打开看看</a>' : '') +
+        '<span class="muted" data-gmsg></span></div></div>'
+    }).join('')
+    return (rows || '<p class="muted">还没有游戏，点下面「新增一条」。</p>') +
+      '<div class="grow" data-gid="" style="padding:14px 0;border-top:1px dashed rgba(255,255,255,.18)">' +
+      '<div class="kicker" style="font-size:10px;margin-bottom:8px">新增一条</div>' +
+      '<div class="row"><div class="field"><label>名字</label><input data-g="name" maxlength="40" placeholder="比如：我饿了"></div>' +
+      '<div class="field"><label>标签</label><input data-g="tag" maxlength="20" placeholder="喂食"></div></div>' +
+      '<div class="field"><label>一句话简介</label><input data-g="desc" maxlength="200" placeholder="它是什么、怎么玩"></div>' +
+      '<div class="row"><div class="field"><label>链接（打开就玩）</label><input data-g="demoUrl" maxlength="300" placeholder="/xiaozhan/play/woele/"></div>' +
+      '<div class="field"><label>排序（小的排前面）</label><input data-g="sort" type="number" value="0"></div></div>' +
+      '<div class="cardact"><button class="btn pri sm" data-gsave type="button">加进游戏页</button>' +
+      '<span class="muted" data-gmsg></span></div></div>'
+  }
+
   function pageAdmin() {
     if (!ME || ME.role !== 'admin') return '<section class="fade" style="padding-top:44px"><div class="empty">这页只有管理员能进。</div></section>'
     var os = ADM.orders || []
@@ -1171,6 +1201,10 @@
       '<div class="cardact"><button class="btn pri" id="pSave" type="button">保存</button>' +
       '<button class="btn ghost" id="pClear" type="button">清空表单</button></div>' +
       '<div class="msg" id="msg"></div></div>' +
+      '<div class="panel"><h3>小游戏（游戏页就是这里）</h3>' +
+      '<p class="muted" style="margin:0 0 10px">改完点保存立刻生效；链接填 <code>/xiaozhan/play/xxx/</code>。这些条目不会出现在「产品」页。</p>' +
+      '<div id="gList">' + gamesAdminRows() + '</div>' +
+      '<div class="msg" id="msgG"></div></div>' +
       '<div class="panel"><h3>收款码（微信）</h3>' +
       (SITE.payUrl ? '<div class="payprev"><img class="imgprev" src="' + esc(SITE.payUrl) + '"></div>' : '<p class="muted">还没放收款码，买家下单后只能看到联系方式。</p>') +
       '<div class="field"><label>换一张收款码</label><input id="payFile" type="file" accept="image/*" style="padding:9px 12px"></div>' +
@@ -1966,6 +2000,35 @@ function render() {
         loadSite().then(function () { render(); var b = $('msg5'); if (b) b.textContent = '存好了，全站已经换了。' })
       }).catch(function () { tSave.disabled = false; alert('连不上服务器') })
     }
+
+    ;[].slice.call(document.querySelectorAll('#gList .grow')).forEach(function (row) {
+      var btn = row.querySelector('[data-gsave]')
+      if (!btn) return
+      btn.onclick = function () {
+        var val = function (k) { var e = row.querySelector('[data-g="' + k + '"]'); return e ? e.value.trim() : '' }
+        var msg = row.querySelector('[data-gmsg]')
+        if (!val('name')) { if (msg) msg.textContent = '先起个名字'; return }
+        if (!val('demoUrl')) { if (msg) msg.textContent = '链接别空着'; return }
+        var id = row.getAttribute('data-gid') || ''
+        var old = (SITE.products || []).filter(function (p) { return p.id === id })[0] || {}
+        var body = {
+          id: id, name: val('name'), desc: val('desc'), tag: val('tag'),
+          demoUrl: val('demoUrl'), sort: Number(val('sort')) || 0,
+          cat: '游戏', price: 0, points: 0, vipFree: true, ver: old.ver || '',
+          howto: old.howto || '', file: old.file || '', fileName: old.fileName || '',
+          img: old.img || '', demo: old.demo || ''
+        }
+        btn.disabled = true
+        if (msg) msg.textContent = '保存中…'
+        call('admin/product', body, 'POST').then(function (r) {
+          btn.disabled = false
+          if (!r.d || !r.d.ok) { if (msg) msg.textContent = (r.d && r.d.error) || '没存上'; return }
+          if (msg) msg.textContent = '存好了'
+          toast('游戏页更新了')
+          loadSite().then(render)
+        }).catch(function () { btn.disabled = false; if (msg) msg.textContent = '连不上服务器' })
+      }
+    })
 
     var sv = $('pSave')
     if (sv) sv.onclick = function () {
