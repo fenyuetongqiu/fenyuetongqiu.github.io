@@ -477,7 +477,7 @@
 
   function renderNav(cur) {
     var waitN = (ME && ME.role === 'admin' && ADM && ADM.wait) ? ' <b class="nbd">' + ADM.wait + '</b>' : ''
-    var items = [['', '首页'], ['guide', '指南'], ['products', '产品'], ['custom', '定制'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
+    var items = [['', '首页'], ['guide', '指南'], ['products', '产品'], ['games', '游戏'], ['custom', '定制'], ['vip', '会员'], ['download', '下载'], ['about', '关于'], ['contact', '联系']]
     var h = items.map(function (it) {
       var on = (cur === it[0] || (it[0] === 'products' && cur === 'p')) ? ' class="on"' : ''
       return '<a href="#/' + it[0] + '"' + on + '>' + it[1] + '</a>'
@@ -742,7 +742,35 @@
       '<div class="chips"><button class="chip' + (CAT ? '' : ' on') + '" data-cat="">全部</button>' +
       cs.map(function (x) { return '<button class="chip' + (CAT === x.cat ? ' on' : '') + '" data-cat="' + esc(x.cat) + '">' + esc(x.cat) + ' ' + x.n + '</button>' }).join('') +
       (freeN ? '<button class="chip' + (CAT === '__free' ? ' on' : '') + '" data-cat="__free">积分可换 ' + freeN + '</button>' : '') +
+      '<a class="chip" href="#/games">小游戏 7 个 →</a>' +
       '</div>' + body + vipBlock() + vsBlock() + '</section>'
+  }
+
+  function pageGames() {
+    var G = [
+      ['小球成名之战', '挑两个球，看着它们自己打起来；会躲、会算技能、会用兵器，20 秒后场地开始缩。', '/xiaozhan/play/ball/', '22 个角色', '单人 / 3v3'],
+      ['大肥鱼快跑', '一条鱼在街上往前跑，能跳、能滚，跑不死就一直跑。', '/xiaozhan/play/run/', '跑酷', '单人'],
+      ['人生重开模拟器', '投一次胎，过一辈子；天赋、家境、运气的抽卡，抽完看你怎么过完这几十年。', '/xiaozhan/play/life/', '文字模拟', '单人'],
+      ['深夜便利店', '半夜三点有人推门进来，记账、补货、听他们说话。', '/xiaozhan/play/shop/', '经营', '单人'],
+      ['一条街', '从一块地开始，街自己慢慢长出来（还没完工，随时改）。', '/xiaozhan/play/street/', '建造', '单人'],
+      ['别点', '一个只有九下的按钮：第三下字散了，第八下按钮开始跑，第九下它认输。', '/xiaozhan/play/biedian/', '沙雕按钮', '单人'],
+      ['我饿了', '右上角一张嘴，你打字喂它；它挑食，喂满了会把整个页面吃掉。', '/xiaozhan/play/woele/', '喂食', '单人']
+    ]
+    var cards = G.map(function (g) {
+      return '<article class="card">' +
+        '<h3>' + esc(g[0]) + '</h3>' +
+        '<p>' + esc(g[1]) + '</p>' +
+        '<div class="tags"><span class="tag">' + esc(g[3]) + '</span><span class="tag">' + esc(g[4]) + '</span><span class="tag">不用装</span></div>' +
+        '<div class="cardact"><a class="btn pri sm" href="' + esc(g[2]) + '" target="_blank" rel="noopener">打开就玩</a>' +
+        '<span class="pill ok">免费</span></div></article>'
+    }).join('')
+    return '<section class="fade" style="padding-top:44px">' +
+      '<div class="head"><div><div class="kicker">GAMES</div><h2>游戏</h2></div>' +
+      '<p>一共 ' + G.length + ' 个小游戏，全是单文件网页：点开就玩，不用装东西，手机也能玩，掉线了刷新就回来。' +
+      '<br>不卖、不氪、不藏关卡；想改哪一条，直接跟我们说。</p></div>' +
+      '<div class="cards">' + cards + '</div>' +
+      '<div class="empty" style="margin-top:26px">想要一个自己的？说清楚想玩什么，我们做给你 → <a href="#/contact" style="color:var(--c1)">找我们聊聊</a></div>' +
+      '</section>'
   }
 
   function demoBlock(p) {
@@ -1294,6 +1322,7 @@ function render() {
     var html
     if (cur === '') html = pageHome()
     else if (cur === 'products') html = pageProducts()
+    else if (cur === 'games') html = pageGames()
     else if (cur === 'custom') html = pageCustom()
     else if (cur === 'vip') html = pageVip()
     else if (cur === 'download') html = pageDownload()
