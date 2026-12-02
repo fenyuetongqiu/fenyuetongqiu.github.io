@@ -701,6 +701,12 @@
 
   function pageProducts() {
     var allList = (SITE.products || []).filter(function (p) { return p.id !== 'custom-dev' && catOf(p) !== '服务' })
+    // 一条游戏都没登记时，先把默认那七个小游戏摆出来，别让「游戏」分类空着
+    if (!allList.some(function (p) { return catOf(p) === '游戏' })) {
+      DEFAULT_GAMES.forEach(function (g, i) {
+        allList.push({ id: 'g' + i, name: g.name, desc: g.desc, tag: g.tag, cat: '游戏', price: 0, points: 0, demoUrl: g.url, sort: 90 + i, virtual: true })
+      })
+    }
     var cs = catsOf(allList)
     var freeN = allList.filter(function (p) { return Number(p.points) > 0 && Number(p.price) > 0 }).length
     if (CAT && CAT !== '__free' && !cs.some(function (x) { return x.cat === CAT })) CAT = ''
@@ -717,8 +723,9 @@
         (p.imgUrl ? '<img class="pimg" src="' + esc(p.imgUrl) + '" alt="' + esc(p.name) + '" data-zoom="' + esc(p.imgUrl) + '">' : '') +
         '<h3>' + esc(p.name) + '</h3>' +
         (p.desc ? '<p>' + esc(p.desc) + '</p>' : '') +
-        '<div class="price">' + money(p.price) + (Number(p.points) > 0 && Number(p.price) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') +
-        (p.vipFree === false ? ' <span class="pill cancel">会员也要单独买</span>' : '') + '</div>' +
+        (p.virtual ? '<div class="price"><span class="pill ok">免费</span> <span class="muted">点开就玩</span></div>'
+          : '<div class="price">' + money(p.price) + (Number(p.points) > 0 && Number(p.price) > 0 ? ' <span class="pill wait">' + p.points + ' 积分可换</span>' : '') +
+            (p.vipFree === false ? ' <span class="pill cancel">会员也要单独买</span>' : '') + '</div>') +
         '<div class="tags">' + (p.cat ? '<span class="tag">' + esc(p.cat) + '</span>' : '') + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
         (p.ver ? '<span class="tag">版本 ' + esc(p.ver) + '</span>' : '') + '</div>' +
         '<div class="cardact">' +
@@ -730,8 +737,8 @@
               : mine ? '<span class="pill wait">已下单，等确认</span>'
                 : '<button class="btn pri sm" data-buy="' + p.id + '">购买</button>') +
         (ME && Number(p.points) > 0 && Number(p.price) > 0 && !owned ? '<button class="btn sm" data-redeem="' + p.id + '">用 ' + p.points + ' 积分换</button>' : '') +
-        '<button class="btn sm ghost" data-more="' + p.id + '">看详情</button>' +
-        (ME && ME.role === 'admin' ? '<button class="btn sm ghost" data-edit="' + p.id + '">编辑</button>' : '') +
+        (p.virtual ? '' : '<button class="btn sm ghost" data-more="' + p.id + '">看详情</button>') +
+        (ME && ME.role === 'admin' && !p.virtual ? '<button class="btn sm ghost" data-edit="' + p.id + '">编辑</button>' : '') +
         '</div></article>'
     }).join('') + '</div>'
       : '<div class="empty">产品还在整理，稍后就上架。<br>想做什么，也可以直接找我们。</div>'
