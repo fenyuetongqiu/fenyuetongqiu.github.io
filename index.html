@@ -765,7 +765,6 @@
 
   var DEFAULT_GAMES = [
     { name: '小球成名之战', desc: '挑两个球，看着它们自己打起来；会躲、会算技能、会用兵器，20 秒后场地开始缩。', url: '/xiaozhan/play/ball/', tag: '22 个角色' },
-    { name: '大肥鱼快跑', desc: '一条鱼在街上往前跑，能跳、能滚，跑不死就一直跑。', url: '/xiaozhan/play/run/', tag: '跑酷' },
     { name: '人生重开模拟器', desc: '投一次胎，过一辈子；天赋、家境、运气的抽卡，抽完看你怎么过完这几十年。', url: '/xiaozhan/play/life/', tag: '文字模拟' },
     { name: '深夜便利店', desc: '半夜三点有人推门进来，记账、补货、听他们说话。', url: '/xiaozhan/play/shop/', tag: '经营' },
     { name: '一条街', desc: '从一块地开始，街自己慢慢长出来（还没完工，随时改）。', url: '/xiaozhan/play/street/', tag: '建造' },
@@ -1158,7 +1157,7 @@
       '<div class="row"><div class="field"><label>分类（产品页按它分组）</label><select id="pCat">' +
       ['工具', '游戏', '插件', '模板', '服务', '其他'].map(function (c) { return '<option value="' + c + '">' + c + '</option>' }).join('') +
       '</select></div><div class="field"><label>积分价（0 = 不参与积分兑换）</label><input id="pPoints" type="number" min="0" value="0"></div></div>' +
-      '<p class="muted" style="margin:-2px 0 12px">分类选「<b>游戏</b>」的产品会出现在「游戏」页、不进产品页；体验版链接填游戏地址（`/xiaozhan/play/xxx/`），价格填 0 就是免费。</p>' +
+      '<p class="muted" style="margin:-2px 0 12px">就是普通产品：分类选「<b>游戏</b>」、价格填 0、体验版链接指向游戏地址（`/xiaozhan/play/xxx/`）。存完产品页和游戏页都会出现。</p>' +
       '<div class="row"><div class="field"><label>排序（小的排前面）</label><input id="pSort" type="number" min="0" value="0"></div>' +
       '<div class="field"><label>会员能不能直接下</label><select id="pVipFree">' +
       '<option value="1">能，会员直接下</option><option value="0">不能，必须单独买</option></select></div></div>' +
@@ -1178,8 +1177,6 @@
       '<div class="cardact"><button class="btn pri" id="pSave" type="button">保存</button>' +
       '<button class="btn ghost" id="pClear" type="button">清空表单</button></div>' +
       '<div class="msg" id="msg"></div></div>' +
-      '<div class="panel"><h3>小游戏</h3>' +
-      '<p class="muted" style="margin:0">就在上面「上架 / 改产品」那张表里加：<b>分类选「游戏」</b>、价格填 0、体验版链接填 <code>/xiaozhan/play/xxx/</code>。存完「产品」页和「游戏」页都会出现。</p></div>' +
       '<div class="panel"><h3>收款码（微信）</h3>' +
       (SITE.payUrl ? '<div class="payprev"><img class="imgprev" src="' + esc(SITE.payUrl) + '"></div>' : '<p class="muted">还没放收款码，买家下单后只能看到联系方式。</p>') +
       '<div class="field"><label>换一张收款码</label><input id="payFile" type="file" accept="image/*" style="padding:9px 12px"></div>' +
